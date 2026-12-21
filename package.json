@@ -6,12 +6,12 @@
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
   "types": "dist/cjs/index.d.ts",
-  "react-native": "dist/cjs/index.native.js",
+  "react-native": "dist/esm/index.native.js",
   "exports": {
     ".": {
       "react-native": {
-        "types": "./dist/cjs/index.native.d.ts",
-        "default": "./dist/cjs/index.native.js"
+        "types": "./dist/esm/index.native.d.ts",
+        "default": "./dist/esm/index.native.js"
       },
       "import": {
         "types": "./dist/esm/index.d.ts",
