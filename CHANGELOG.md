@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-21
+
+No code changes from 3.1.0. `@react-native-uuid/rust` could not be published as 3.1.0, so it is first released on npm as 3.1.1; `react-native-uuid` (npm) and the `react-native-uuid` Rust crate get the same version to stay in sync. Their 3.1.0 releases are identical to 3.1.1.
+
 ## [3.1.0] - 2026-12-21
 
 ### Added
