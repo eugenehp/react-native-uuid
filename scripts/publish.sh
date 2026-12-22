@@ -75,14 +75,17 @@ crate_has() {
 # Publish the npm package in the current directory and make sure the version
 # ends up live. npm 12 may stage the publish instead; approve it then.
 npm_publish() { # <name> <version>
-  local name="$1" version="$2" out
+  local name="$1" version="$2" logs status
+  # Run on the terminal (not captured): npm only offers its interactive 2FA
+  # flow (browser link or code prompt) when attached to one. Errors are read
+  # from npm's debug log instead.
+  logs="$(mktemp -d)"
   set +e
-  out="$(npm publish ${NPM_OTP:+--otp="$NPM_OTP"} 2>&1)"
-  local status=$?
+  npm publish --logs-dir "$logs" ${NPM_OTP:+--otp="$NPM_OTP"}
+  status=$?
   set -e
-  printf '%s\n' "$out"
   if [ $status -ne 0 ]; then
-    if grep -q "previously staged version" <<<"$out"; then
+    if cat "$logs"/*.log 2>/dev/null | grep -q "previously staged version"; then
       fail "npm won't accept $name@$version: that version was staged before and can't be reused.
        Approve it on npmjs.com if it's still pending, or release the next patch version."
     fi
