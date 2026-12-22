@@ -1,22 +1,44 @@
 //! MD5 (RFC 1321) and SHA-1 (FIPS 180-4), only used for v3 and v5 UUIDs.
 //! Both are broken for security purposes; RFC 9562 still specifies them here.
+//! Input is streamed in 64-byte blocks, so nothing is allocated.
 
-/// Pad `input` to 64-byte blocks: message, 0x80, zeros, 64-bit bit length
+/// Feed `parts` (hashed as one message) through `compress` in 64-byte blocks,
+/// followed by the padding: 0x80, zeros, and the 64-bit bit length
 /// (little-endian for MD5, big-endian for SHA-1).
-fn pad(input: &[u8], big_endian: bool) -> Vec<u8> {
-    let bit_len = (input.len() as u64).wrapping_mul(8);
-    let mut msg = Vec::with_capacity((input.len() + 8) / 64 * 64 + 64);
-    msg.extend_from_slice(input);
-    msg.push(0x80);
-    while msg.len() % 64 != 56 {
-        msg.push(0);
+fn blocks(parts: &[&[u8]], big_endian: bool, mut compress: impl FnMut(&[u8; 64])) {
+    let mut block = [0u8; 64];
+    let mut fill = 0;
+    let mut total: u64 = 0;
+    for part in parts {
+        total = total.wrapping_add(part.len() as u64);
+        let mut data = *part;
+        while !data.is_empty() {
+            let n = (64 - fill).min(data.len());
+            block[fill..fill + n].copy_from_slice(&data[..n]);
+            fill += n;
+            data = &data[n..];
+            if fill == 64 {
+                compress(&block);
+                fill = 0;
+            }
+        }
     }
-    msg.extend_from_slice(&if big_endian {
+
+    block[fill] = 0x80;
+    fill += 1;
+    if fill > 56 {
+        block[fill..].fill(0);
+        compress(&block);
+        fill = 0;
+    }
+    block[fill..56].fill(0);
+    let bit_len = total.wrapping_mul(8);
+    block[56..].copy_from_slice(&if big_endian {
         bit_len.to_be_bytes()
     } else {
         bit_len.to_le_bytes()
     });
-    msg
+    compress(&block);
 }
 
 const MD5_S: [u32; 64] = [
@@ -37,10 +59,10 @@ const MD5_K: [u32; 64] = [
     0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
 ];
 
-pub(crate) fn md5(input: &[u8]) -> [u8; 16] {
+pub(crate) fn md5(parts: &[&[u8]]) -> [u8; 16] {
     let mut h: [u32; 4] = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
 
-    for block in pad(input, false).chunks_exact(64) {
+    blocks(parts, false, |block| {
         let mut m = [0u32; 16];
         for (i, word) in block.chunks_exact(4).enumerate() {
             m[i] = u32::from_le_bytes([word[0], word[1], word[2], word[3]]);
@@ -63,7 +85,7 @@ pub(crate) fn md5(input: &[u8]) -> [u8; 16] {
         h[1] = h[1].wrapping_add(b);
         h[2] = h[2].wrapping_add(c);
         h[3] = h[3].wrapping_add(d);
-    }
+    });
 
     let mut out = [0u8; 16];
     for (i, word) in h.iter().enumerate() {
@@ -72,11 +94,11 @@ pub(crate) fn md5(input: &[u8]) -> [u8; 16] {
     out
 }
 
-pub(crate) fn sha1(input: &[u8]) -> [u8; 20] {
+pub(crate) fn sha1(parts: &[&[u8]]) -> [u8; 20] {
     let mut h: [u32; 5] = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
-    let mut w = [0u32; 80];
 
-    for block in pad(input, true).chunks_exact(64) {
+    blocks(parts, true, |block| {
+        let mut w = [0u32; 80];
         for (i, word) in block.chunks_exact(4).enumerate() {
             w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
         }
@@ -108,7 +130,7 @@ pub(crate) fn sha1(input: &[u8]) -> [u8; 20] {
         h[2] = h[2].wrapping_add(c);
         h[3] = h[3].wrapping_add(d);
         h[4] = h[4].wrapping_add(e);
-    }
+    });
 
     let mut out = [0u8; 20];
     for (i, word) in h.iter().enumerate() {
@@ -120,6 +142,7 @@ pub(crate) fn sha1(input: &[u8]) -> [u8; 20] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{format, string::String};
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -128,12 +151,12 @@ mod tests {
     #[test]
     fn md5_vectors() {
         // RFC 1321 test suite
-        assert_eq!(hex(&md5(b"")), "d41d8cd98f00b204e9800998ecf8427e");
-        assert_eq!(hex(&md5(b"abc")), "900150983cd24fb0d6963f7d28e17f72");
+        assert_eq!(hex(&md5(&[b""])), "d41d8cd98f00b204e9800998ecf8427e");
+        assert_eq!(hex(&md5(&[b"abc"])), "900150983cd24fb0d6963f7d28e17f72");
         assert_eq!(
-            hex(&md5(
+            hex(&md5(&[
                 b"12345678901234567890123456789012345678901234567890123456789012345678901234567890"
-            )),
+            ])),
             "57edf4a22be3c955ac49da2e2107b67a"
         );
     }
@@ -141,27 +164,34 @@ mod tests {
     #[test]
     fn sha1_vectors() {
         // FIPS 180 examples
-        assert_eq!(hex(&sha1(b"")), "da39a3ee5e6b4b0d3255bfef95601890afd80709");
         assert_eq!(
-            hex(&sha1(b"abc")),
+            hex(&sha1(&[b""])),
+            "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        );
+        assert_eq!(
+            hex(&sha1(&[b"abc"])),
             "a9993e364706816aba3e25717850c26c9cd0d89d"
         );
         assert_eq!(
-            hex(&sha1(
+            hex(&sha1(&[
                 b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
-            )),
+            ])),
             "84983e441c3bd26ebaae4aa1f95129e5e54670f1"
         );
     }
 
     #[test]
-    fn block_boundaries() {
-        // Lengths around the 55/56/64-byte padding edges
-        for len in [55, 56, 63, 64, 65, 119, 120] {
-            let input = vec![b'a'; len];
-            assert_eq!(pad(&input, false).len() % 64, 0);
-            md5(&input);
-            sha1(&input);
+    fn split_input_hashes_the_same() {
+        // Lengths around the 55/56/64-byte padding edges, split at every point
+        for len in [0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 128, 200] {
+            let input: std::vec::Vec<u8> = (0..len).map(|i| (i * 7) as u8).collect();
+            let whole_md5 = md5(&[&input]);
+            let whole_sha1 = sha1(&[&input]);
+            for cut in 0..=len {
+                let (a, b) = input.split_at(cut);
+                assert_eq!(md5(&[a, b]), whole_md5, "md5 len={len} cut={cut}");
+                assert_eq!(sha1(&[a, b]), whole_sha1, "sha1 len={len} cut={cut}");
+            }
         }
     }
 }

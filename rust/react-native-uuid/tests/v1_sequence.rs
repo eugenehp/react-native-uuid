@@ -26,6 +26,7 @@ fn sequence() {
     // the next v1() in the same millisecond repeated the previous UUID.
     let past = V1Options {
         msecs: Some(1_645_557_742_000),
+        random: Some([0x33; 16]),
         ..V1Options::default()
     };
     v1_with(&past).unwrap();
@@ -58,4 +59,27 @@ fn sequence() {
     assert!(f < g);
     assert_eq!(f.version(), 6);
     assert_ne!(node(&f), node(&g));
+}
+
+#[test]
+fn options_without_clock_or_random() {
+    // msecs is required without the std feature; random without rng
+    let no_msecs = V1Options {
+        random: Some([0x44; 16]),
+        ..V1Options::default()
+    };
+    if cfg!(feature = "std") {
+        assert!(v1_with(&no_msecs).is_ok());
+    } else {
+        assert_eq!(v1_with(&no_msecs), Err(Error::ClockUnavailable));
+    }
+    let no_random = V1Options {
+        msecs: Some(1),
+        ..V1Options::default()
+    };
+    if cfg!(feature = "rng") {
+        assert!(v1_with(&no_random).is_ok());
+    } else {
+        assert_eq!(v1_with(&no_random), Err(Error::RandomUnavailable));
+    }
 }

@@ -46,6 +46,12 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
+      - name: Check Rust dependencies (cargo deny)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: rust/Cargo.toml
+          command: check
+
       - name: Check what's already published
         run: |
           crate=$(curl -s -o /dev/null -w '%{http_code}' -A 'react-native-uuid release workflow' \
@@ -59,6 +65,7 @@ jobs:
           # llvm-tools: llvm-objcopy for the iOS libraries (build-ios.sh)
           components: rustfmt, clippy, llvm-tools
           targets: >-
+            thumbv7em-none-eabihf, thumbv6m-none-eabi,
             wasm32-unknown-unknown,
             aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios,
             aarch64-linux-android, armv7-linux-androideabi,
@@ -94,9 +101,7 @@ jobs:
 
       - name: Test the Rust crates
         run: |
-          cargo fmt --manifest-path rust/Cargo.toml --all --check
-          cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
-          cargo test --manifest-path rust/Cargo.toml --workspace
+          rust/scripts/check.sh
           node rust/scripts/gen-js-vectors.js "$RUNNER_TEMP/js_vectors.rs"
           cmp "$RUNNER_TEMP/js_vectors.rs" rust/react-native-uuid/tests/js_vectors.rs
 

@@ -15,6 +15,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          # no_std checks: no OS, and no atomic compare-and-swap
+          targets: thumbv7em-none-eabihf, thumbv6m-none-eabi
 
       - uses: actions/setup-node@v7
         with:
@@ -24,17 +26,8 @@ jobs:
       - name: Versions match the npm packages
         run: node scripts/check-versions.js
 
-      - name: Format
-        run: cargo fmt --manifest-path rust/Cargo.toml --all --check
-
-      - name: Clippy
-        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
-
-      - name: Test
-        run: cargo test --manifest-path rust/Cargo.toml --workspace
-
-      - name: Build without default features
-        run: cargo build --manifest-path rust/Cargo.toml -p react-native-uuid --no-default-features
+      - name: Format, lint and test (every feature configuration)
+        run: rust/scripts/check.sh
 
       # The Rust crate must produce the same UUIDs as the JS package
       - name: Check JS vectors are up to date
@@ -43,6 +36,17 @@ jobs:
           npm run build
           node rust/scripts/gen-js-vectors.js
           git diff --exit-code rust/react-native-uuid/tests/js_vectors.rs
+
+  # Licenses, advisories, banned/duplicate crates and sources (rust/deny.toml)
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: rust/Cargo.toml
+          command: check
 
   wasm-package:
     runs-on: ubuntu-latest

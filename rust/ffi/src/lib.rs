@@ -3,8 +3,14 @@
 //! Pointers come from the JSI module (C++), which sizes every buffer; each
 //! function still checks for null.
 
+#![no_std]
+
+#[cfg(test)]
+extern crate std;
+
+use core::cell::UnsafeCell;
 use core::slice;
-use std::sync::Mutex;
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use react_native_uuid::{Error, Uuid};
 
@@ -23,25 +29,52 @@ struct Pool {
     pos: usize,
 }
 
-static POOL: Mutex<Pool> = Mutex::new(Pool {
-    bytes: [0; POOL_SIZE],
-    pos: POOL_SIZE,
-});
+// A tiny spin lock (no std Mutex); the critical section copies 16 bytes
+struct PoolLock {
+    locked: AtomicBool,
+    pool: UnsafeCell<Pool>,
+}
+
+// SAFETY: `pool` is only accessed while `locked` is held (see with_pool)
+unsafe impl Sync for PoolLock {}
+
+static POOL: PoolLock = PoolLock {
+    locked: AtomicBool::new(false),
+    pool: UnsafeCell::new(Pool {
+        bytes: [0; POOL_SIZE],
+        pos: POOL_SIZE,
+    }),
+};
+
+fn with_pool<R>(f: impl FnOnce(&mut Pool) -> R) -> R {
+    while POOL
+        .locked
+        .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
+        .is_err()
+    {
+        core::hint::spin_loop();
+    }
+    // SAFETY: the lock is held until the store below
+    let result = f(unsafe { &mut *POOL.pool.get() });
+    POOL.locked.store(false, Ordering::Release);
+    result
+}
 
 /// 16 random bytes from a pool refilled from the OS.
 fn random() -> Result<[u8; 16], Error> {
-    let mut pool = POOL.lock().unwrap_or_else(|e| e.into_inner());
-    if pool.pos + 16 > POOL_SIZE {
-        getrandom::fill(&mut pool.bytes).map_err(|_| Error::RandomUnavailable)?;
-        pool.pos = 0;
-    }
-    let range = pool.pos..pool.pos + 16;
-    let mut out = [0u8; 16];
-    out.copy_from_slice(&pool.bytes[range.clone()]);
-    // Don't keep handed-out bytes around
-    pool.bytes[range].fill(0);
-    pool.pos += 16;
-    Ok(out)
+    with_pool(|pool| {
+        if pool.pos + 16 > POOL_SIZE {
+            getrandom::fill(&mut pool.bytes).map_err(|_| Error::RandomUnavailable)?;
+            pool.pos = 0;
+        }
+        let range = pool.pos..pool.pos + 16;
+        let mut out = [0u8; 16];
+        out.copy_from_slice(&pool.bytes[range.clone()]);
+        // Don't keep handed-out bytes around
+        pool.bytes[range].fill(0);
+        pool.pos += 16;
+        Ok(out)
+    })
 }
 
 fn code(err: Error) -> i32 {
@@ -132,11 +165,31 @@ pub unsafe extern "C" fn rnuuid_v7(out: *mut u8) -> i32 {
 
 /// Milliseconds since the Unix epoch.
 fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+    let mut ts = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `ts` is a valid timespec to write into
+    if unsafe { libc::clock_gettime(libc::CLOCK_REALTIME, &mut ts) } != 0 {
+        return 0;
+    }
+    (ts.tv_sec as u64) * 1000 + (ts.tv_nsec as u64) / 1_000_000
 }
+
+/// Panics can't unwind into C, and there's no std to print them: abort.
+#[cfg(not(test))]
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    // SAFETY: abort() takes no arguments and never returns
+    unsafe { libc::abort() }
+}
+
+/// The precompiled `core` library references this unwinding hook (on Apple
+/// targets through its unwind tables). Nothing unwinds with panic = "abort",
+/// so it's never called; the iOS build keeps it out of the exported symbols.
+#[cfg(not(test))]
+#[unsafe(no_mangle)]
+extern "C" fn rust_eh_personality() {}
 
 fn v7() -> Result<Uuid, Error> {
     random().map(|r| react_native_uuid::v7_at(now_ms(), &r))
@@ -255,6 +308,8 @@ pub unsafe extern "C" fn rnuuid_version(s: *const u8, len: usize) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use std::{string::String, vec, vec::Vec};
 
     fn call(f: unsafe extern "C" fn(*mut u8) -> i32) -> String {
         let mut out = [0u8; LEN];

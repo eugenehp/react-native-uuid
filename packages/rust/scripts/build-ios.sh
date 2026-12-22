@@ -20,10 +20,21 @@ rm -rf "$stage"
 mkdir -p "$stage/device" "$stage/sim"
 printf '_rnuuid_*\n' > "$stage/exports.txt"
 
+# The C API functions (from the header): the roots of the pre-link below
+roots=()
+for fn in $(grep -oE 'rnuuid_[a-z0-9_]+\(' cpp/react_native_uuid.h | tr -d '(' | sort -u); do
+  roots+=(-u "_$fn")
+done
+
 # Pre-link each Rust static library into one object where only the C API
-# (rnuuid_*) stays global. The Rust standard library inside becomes local,
-# so the app can also link other Rust static libraries without
+# (rnuuid_*) stays global. Everything else (core, compiler_builtins) becomes
+# local, so the app can also link other Rust static libraries without
 # "duplicate symbol" errors. Debug info is dropped too.
+#
+# Only the archive members needed by the C API are pulled in (-u roots, not
+# -all_load). Some unused members (assembly helpers) can't be split by the
+# linker; merging them in would stop apps from dead-stripping the object,
+# which costs ~250 KB per app instead of ~20 KB.
 #
 # The LLVM bitcode that Rust's standard library embeds (__LLVM,__bitcode,
 # ~10 MB per slice) is removed with Rust's own llvm-objcopy: some Xcode
@@ -36,7 +47,7 @@ OBJCOPY="$(find "$(rustc --print sysroot)/lib/rustlib" -path "*/bin/llvm-objcopy
 prelink() { # <rust target> <arch> <platform> <output .a>
   local obj="$stage/$1.o"
   xcrun ld -r -arch "$2" -platform_version "$3" "$IPHONEOS_DEPLOYMENT_TARGET" "$IPHONEOS_DEPLOYMENT_TARGET" \
-    -all_load -exported_symbols_list "$stage/exports.txt" \
+    "${roots[@]}" -exported_symbols_list "$stage/exports.txt" \
     "$TARGET_DIR/$1/release/$lib" -o "$obj"
   xcrun strip -S "$obj"
   "$OBJCOPY" --remove-section=__LLVM,__bitcode --remove-section=__LLVM,__cmdline "$obj"

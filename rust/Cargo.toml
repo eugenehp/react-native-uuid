@@ -3,17 +3,23 @@ resolver = "3"
 members = ["react-native-uuid", "ffi", "wasm"]
 
 [workspace.package]
-version = "3.1.2"
+version = "4.0.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
 authors = ["Eugene Hauptmann"]
 repository = "https://github.com/eugenehp/react-native-uuid"
 
+[profile.dev]
+# The FFI crate is no_std: panics abort (they can't cross the C boundary).
+# Tests still unwind (cargo ignores this setting for test targets).
+panic = "abort"
+
 [profile.release]
 lto = true
 codegen-units = 1
 opt-level = 3
+panic = "abort"
 
 # Small WebAssembly output (used by packages/rust/scripts/build-wasm.sh)
 [profile.wasm-release]

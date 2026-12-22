@@ -1,6 +1,6 @@
 {
   "name": "react-native-uuid",
-  "version": "3.1.2",
+  "version": "4.0.0",
   "description": "Zero-dependency TypeScript UUID generator (RFC 9562: v1, v3, v4, v5, v6, v7) for React Native, browsers and Node.js.",
   "type": "commonjs",
   "main": "dist/cjs/index.js",
@@ -132,7 +132,7 @@
   },
   "overrides": {
     "glob": "^14.0.6",
-    "minimatch": "^11.0.8",
+    "minimatch": "^11.0.10",
     "typedoc": {
       "minimatch": "^10.2.6"
     }

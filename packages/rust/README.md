@@ -12,6 +12,8 @@ Hermes has no WebAssembly support, so React Native always uses the native JSI mo
 
 The main `react-native-uuid` package stays pure JavaScript and dependency-free. Install this package only if you want the Rust backend.
 
+The native code is built without the Rust standard library and adds about 20-35 KB to an app (per Android ABI; about 20 KB on iOS).
+
 ## Install
 
 ```sh

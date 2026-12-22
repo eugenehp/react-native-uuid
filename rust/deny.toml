@@ -1,0 +1,33 @@
+# cargo-deny configuration for the Rust workspace: run `cargo deny check` in
+# rust/. Checked in CI (.github/workflows/rust.yml).
+
+[graph]
+all-features = true
+
+# Known vulnerabilities, unmaintained or yanked crates (RustSec advisory DB)
+[advisories]
+version = 2
+yanked = "deny"
+ignore = []
+
+# Only permissive licenses
+[licenses]
+version = 2
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+confidence-threshold = 0.9
+
+[licenses.private]
+# react-native-uuid-ffi and react-native-uuid-wasm are not published
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between the workspace crates have no version
+allow-wildcard-paths = true
+
+# Dependencies only from crates.io
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

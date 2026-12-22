@@ -22,6 +22,45 @@ updates:
     allow:
       - dependency-type: 'all'
 
+  # @react-native-uuid/rust (packages/rust)
+  - package-ecosystem: 'npm'
+    directory: '/packages/rust'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '03:00'
+    open-pull-requests-limit: 5
+    assignees:
+      - 'eugenehp'
+    labels:
+      - 'dependencies'
+      - 'npm'
+    commit-message:
+      prefix: 'chore'
+      prefix-scope: 'deps'
+      include: 'scope'
+
+  # Rust crates (rust/)
+  - package-ecosystem: 'cargo'
+    directory: '/rust'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '03:15'
+    open-pull-requests-limit: 5
+    assignees:
+      - 'eugenehp'
+    labels:
+      - 'dependencies'
+      - 'rust'
+    commit-message:
+      prefix: 'chore'
+      prefix-scope: 'deps'
+      include: 'scope'
+    ignore:
+      # Pinned to the wasm-bindgen CLI used by packages/rust/scripts/build-wasm.sh
+      - dependency-name: 'wasm-bindgen'
+
   # Enable version updates for GitHub Actions
   - package-ecosystem: 'github-actions'
     directory: '/'

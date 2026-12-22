@@ -1,6 +1,6 @@
-use std::sync::Mutex;
-
 use crate::Uuid;
+#[cfg(target_has_atomic = "8")]
+use crate::sync::SpinLock;
 
 /// Random 31-bit starting sequence, same as the `uuid` npm package.
 const fn sequence(random: &[u8; 16]) -> u32 {
@@ -30,21 +30,24 @@ pub fn v7_with(msecs: u64, seq: Option<u32>, random: &[u8; 16]) -> Uuid {
     Uuid::from_bytes(b)
 }
 
+#[cfg(target_has_atomic = "8")]
 struct State {
     msecs: Option<u64>,
     seq: u32,
 }
 
-static STATE: Mutex<State> = Mutex::new(State {
+#[cfg(target_has_atomic = "8")]
+static STATE: SpinLock<State> = SpinLock::new(State {
     msecs: None,
     seq: 0,
 });
 
+#[cfg(target_has_atomic = "8")]
 /// Generate a v7 UUID for time `now` (Unix milliseconds) using the
 /// process-wide monotonic state: UUIDs from successive calls strictly
 /// increase, even within one millisecond or if the clock goes back.
 pub fn v7_at(now: u64, random: &[u8; 16]) -> Uuid {
-    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut state = STATE.lock();
     match state.msecs {
         Some(last) if now <= last => {
             // Same (or earlier) millisecond: increment, rolling into the timestamp

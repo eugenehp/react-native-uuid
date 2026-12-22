@@ -9,16 +9,23 @@ authors.workspace = true
 repository.workspace = true
 readme = "README.md"
 keywords = ["uuid", "guid", "rfc9562", "uuidv7", "react-native"]
-categories = ["data-structures", "encoding"]
+categories = ["data-structures", "encoding", "no-std", "no-std::no-alloc"]
 
 [lib]
 name = "react_native_uuid"
 
 [features]
 default = ["rng"]
-# Random bytes from the OS (getrandom) for v1(), v4(), v6() and v7().
-# Without it, use the *_from_random / *_at functions and supply the bytes.
+# Random bytes from the OS (getrandom, works without std) for v4() and the
+# defaults of v1_with()/v6_with(). Without it, supply the bytes yourself.
 rng = ["dep:getrandom"]
+# The system clock: v1(), v6(), v7(), and v1_with()/v6_with() without msecs.
+std = []
 
 [dependencies]
 getrandom = { version = "0.4", optional = true }
+
+# Uses v1()/v6()/v7(), which need the system clock
+[[test]]
+name = "generators"
+required-features = ["std"]

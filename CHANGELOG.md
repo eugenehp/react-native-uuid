@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-22
+
+All three packages share this version. `react-native-uuid` (npm) has no code changes; the major version is for the Rust crate.
+
+### Breaking (Rust crate)
+
+- The `react-native-uuid` crate is `no_std` by default and never allocates. `v1()`, `v6()` and `v7()`, and `v1_with`/`v6_with` without `msecs`, need the new `std` feature (system clock); without it, `v1_with`/`v6_with` return the new `Error::ClockUnavailable`. Migration: `react-native-uuid = { version = "4", features = ["std"] }`.
+- `v1_at`, `v6_at`, `v7_at` and `v1()`/`v6()`/`v7()` need atomic compare-and-swap (all common targets; not e.g. `thumbv6m`). Everything else also builds there.
+- `Error` implements `core::error::Error` (instead of `std::error::Error`) and has a new `ClockUnavailable` variant.
+
+### Changed
+
+- `@react-native-uuid/rust`: the native code an app links is about 10x smaller. The C API is built without the Rust standard library (its panic/backtrace printing and formatting made up ~97% of the code), and only what the API uses is pre-linked:
+  - Android: ~330 KB → ~20-33 KB per ABI
+  - iOS: ~1.2 MB → ~20 KB
+  - npm package: 16.5 MB → 1.1 MB (also: LLVM bitcode is removed from the iOS libraries, which some Xcode versions kept)
+- The iOS libraries still export only the C API (`rnuuid_*`), so apps can link other Rust static libraries.
+
+### Security
+
+- Dev dependencies: `minimatch` 11.0.21 (GHSA for `minimatch` < 11.0.10) and `semver` 6.3.2. `typedoc` still needs `minimatch` 10, whose affected `escape()` it doesn't use.
+- `cargo deny` checks the Rust dependencies (licenses, advisories, sources) in CI, and Dependabot now also watches `packages/rust` and the Rust crates.
+
 ## [3.1.2] - 2026-12-22
 
 No code changes from 3.1.1. The `react-native-uuid` Rust crate and `@react-native-uuid/rust` were not published as 3.1.1, so this is their first release with the 3.1.1 `v1()`/`v6()` fix. Version tags now also publish both of them from CI (`.github/workflows/release-rust.yml`).

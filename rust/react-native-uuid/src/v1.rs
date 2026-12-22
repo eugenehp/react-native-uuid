@@ -1,6 +1,7 @@
-use std::sync::Mutex;
-
+#[cfg(target_has_atomic = "8")]
 use crate::Uuid;
+#[cfg(target_has_atomic = "8")]
+use crate::sync::SpinLock;
 
 /// Options for [`v1_with`](crate::v1_with) and [`v6_with`](crate::v6_with).
 ///
@@ -13,7 +14,8 @@ pub struct V1Options {
     pub node: Option<[u8; 6]>,
     /// 14-bit clock sequence. Defaults to `random[8..10]`.
     pub clockseq: Option<u16>,
-    /// Milliseconds since the Unix epoch. Defaults to the current time.
+    /// Milliseconds since the Unix epoch. Defaults to the current time with
+    /// the `std` feature; required without it.
     pub msecs: Option<u64>,
     /// Extra 100-nanosecond units added to `msecs`. Defaults to 0.
     pub nsecs: Option<u32>,
@@ -25,6 +27,7 @@ pub struct V1Options {
 // Sequence for calls without options (same algorithm as the `uuid` package):
 // within one millisecond nsecs counts up; after 10,000 UUIDs in a millisecond,
 // or if the clock goes back, a new random node ID is picked.
+#[cfg(target_has_atomic = "8")]
 struct State {
     msecs: Option<u64>,
     nsecs: u32,
@@ -32,7 +35,8 @@ struct State {
     clockseq: u16,
 }
 
-static STATE: Mutex<State> = Mutex::new(State {
+#[cfg(target_has_atomic = "8")]
+static STATE: SpinLock<State> = SpinLock::new(State {
     msecs: None,
     nsecs: 0,
     node: None,
@@ -75,7 +79,7 @@ fn v1_bytes(msecs: u64, nsecs: u32, clockseq: u16, node: [u8; 6]) -> [u8; 16] {
 /// v1 bytes from options. `random` is only called when a default is needed.
 pub(crate) fn v1_with_options(
     opts: &V1Options,
-    now: impl FnOnce() -> u64,
+    now: impl FnOnce() -> Result<u64, crate::Error>,
     random: impl FnOnce() -> Result<[u8; 16], crate::Error>,
 ) -> Result<[u8; 16], crate::Error> {
     let needs_random = opts.node.is_none() || opts.clockseq.is_none();
@@ -85,17 +89,21 @@ pub(crate) fn v1_with_options(
         (None, false) => [0; 16],
     };
     Ok(v1_bytes(
-        opts.msecs.unwrap_or_else(now),
+        match opts.msecs {
+            Some(msecs) => msecs,
+            None => now()?,
+        },
         opts.nsecs.unwrap_or(0),
         opts.clockseq.unwrap_or_else(|| random_clockseq(&rnds)),
         opts.node.unwrap_or_else(|| random_node(&rnds)),
     ))
 }
 
+#[cfg(target_has_atomic = "8")]
 /// Next v1 bytes in the process-wide sequence. `for_v6` gives each UUID a
 /// random node and clock sequence from `random`.
 fn v1_sequence(now: u64, random: &[u8; 16], for_v6: bool) -> [u8; 16] {
-    let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = STATE.lock();
     match s.msecs {
         Some(last) if now == last => {
             s.nsecs += 1;
@@ -127,6 +135,7 @@ fn v1_sequence(now: u64, random: &[u8; 16], for_v6: bool) -> [u8; 16] {
     }
 }
 
+#[cfg(target_has_atomic = "8")]
 /// Generate the next version 1 UUID of the process-wide sequence for time
 /// `now` (Unix milliseconds), using `random` when a new node ID is needed.
 ///
@@ -137,6 +146,7 @@ pub fn v1_at(now: u64, random: &[u8; 16]) -> Uuid {
     Uuid::from_bytes(v1_sequence(now, random, false))
 }
 
+#[cfg(target_has_atomic = "8")]
 /// Generate the next version 6 UUID of the process-wide sequence (shared
 /// with [`v1_at`]) for time `now`. Node and clock sequence come from `random`.
 pub fn v6_at(now: u64, random: &[u8; 16]) -> Uuid {

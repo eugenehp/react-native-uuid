@@ -232,9 +232,13 @@ npm run check:package
 
 if [ "$DO_CRATE$DO_NPM_RUST" != 00 ]; then
   step "Testing the Rust crates"
-  cargo fmt --manifest-path "$RUST/Cargo.toml" --all --check
-  cargo clippy --manifest-path "$RUST/Cargo.toml" --workspace --all-targets -- -D warnings
-  cargo test --manifest-path "$RUST/Cargo.toml" --workspace
+  rust/scripts/check.sh
+
+  if command -v cargo-deny >/dev/null; then
+    (cd "$RUST" && cargo deny check)
+  else
+    warn "cargo-deny not installed; skipping cargo deny check (cargo install cargo-deny)"
+  fi
 
   step "Checking the Rust crate matches the JS package"
   fresh="$(mktemp)"

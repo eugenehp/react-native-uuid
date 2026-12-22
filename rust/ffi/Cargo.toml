@@ -10,7 +10,13 @@ publish = false
 [lib]
 name = "react_native_uuid_ffi"
 crate-type = ["staticlib", "rlib"]
+# Doctests would build this no_std library with unwinding (unsupported)
+doctest = false
 
 [dependencies]
-react-native-uuid = { path = "../react-native-uuid" }
+# Without the std feature: this crate is no_std, so the Rust standard library
+# (panic/backtrace printing, formatting) isn't linked into apps
+react-native-uuid = { path = "../react-native-uuid", default-features = false, features = ["rng"] }
 getrandom = "0.4"
+# clock_gettime and abort
+libc = { version = "0.2", default-features = false }
