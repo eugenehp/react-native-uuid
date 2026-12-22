@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-21
+
+### Added
+
+- Rust crate [`react-native-uuid`](rust/react-native-uuid) on crates.io, with the same output as this package for the same inputs (checked against vectors generated from the JS package).
+- Optional npm package [`@react-native-uuid/rust`](packages/rust) with the same API, backed by the Rust crate: a JSI module on React Native (New Architecture) and WebAssembly in browsers and Node.js. `react-native-uuid` itself stays pure JavaScript with no dependencies.
+
 ### Fixed
 
 - React Native: the `react-native` export condition now resolves `import` to the ES module build and `require()` to CommonJS, so Metro bundles ES modules while Jest (which uses `require` + `react-native`) keeps loading CommonJS. ([#54](https://github.com/eugenehp/react-native-uuid/issues/54), [#55](https://github.com/eugenehp/react-native-uuid/pull/55))
