@@ -6,10 +6,18 @@
  * its native random source.
  */
 export const reactNative = [
-	{ fn: 'v4()', iosJs: '251K', iosRust: '10.0M', androidJs: '80K', androidRust: '1.19M' },
-	{ fn: 'v7()', iosJs: '226K', iosRust: '10.0M', androidJs: '182K', androidRust: '6.25M' },
-	{ fn: 'v5(name, DNS)', iosJs: '68K', iosRust: '1.43M', androidJs: '56K', androidRust: '909K' }
+	{ fn: 'v4()', ios: { js: 250_627, rust: 10_000_000 }, android: { js: 80_192, rust: 1_190_476 } },
+	{ fn: 'v7()', ios: { js: 226_244, rust: 10_000_000 }, android: { js: 182_482, rust: 6_250_000 } },
+	{
+		fn: 'v5(name, DNS)',
+		ios: { js: 68_493, rust: 1_428_571 },
+		android: { js: 55_866, rust: 909_091 }
+	}
 ];
+
+/** 1,234,567 -> "1.23M", 12,345 -> "12K" */
+export const compact = (n: number) =>
+	n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n);
 
 /** What @react-native-uuid/rust adds to an app and to node_modules. */
 export const sizes = [

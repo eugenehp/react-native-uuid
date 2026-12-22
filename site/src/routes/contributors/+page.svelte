@@ -1,12 +1,11 @@
 <script lang="ts">
+	import Seo from '../../lib/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>Contributors · react-native-uuid</title>
-</svelte:head>
+<Seo title="Contributors" description="The people who have contributed to react-native-uuid." />
 
 <h1>Contributors</h1>
 <p>

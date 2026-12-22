@@ -1,12 +1,11 @@
 <script lang="ts">
+	import Seo from '../../lib/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>Changelog · react-native-uuid</title>
-</svelte:head>
+<Seo title="Changelog" description="Release notes for react-native-uuid, the react-native-uuid Rust crate and @react-native-uuid/rust." />
 
 <h1>Changelog</h1>
 <p class="muted">

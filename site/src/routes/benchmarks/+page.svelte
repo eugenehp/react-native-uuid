@@ -1,6 +1,9 @@
 <script lang="ts">
+	import Seo from '../../lib/Seo.svelte';
 	import { resolve } from '$app/paths';
-	import { reactNative, sizes } from '../../lib/benchmarks';
+	import { compact, reactNative, sizes } from '../../lib/benchmarks';
+	import RatioChart from '../../lib/charts/RatioChart.svelte';
+	import SpeedupChart from '../../lib/charts/SpeedupChart.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -13,9 +16,7 @@
 	const round = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 </script>
 
-<svelte:head>
-	<title>Benchmarks · react-native-uuid</title>
-</svelte:head>
+<Seo title="Benchmarks" description="react-native-uuid performance: the Rust backend is 15-45x faster than JavaScript on React Native, adds 20-35 KB to an app, and is compared with the uuid package on Node.js. Includes randomness checks." />
 
 <h1>Benchmarks</h1>
 <p>
@@ -29,6 +30,8 @@
 		Operations per second in React Native 0.89 Release builds (4.0.0) on an Apple Silicon Mac: iOS
 		simulator and Android emulator. Rust runs through JSI; JS uses its native random source.
 	</p>
+	<h3>How many times faster Rust is</h3>
+	<SpeedupChart rows={reactNative} />
 	<table>
 		<thead>
 			<tr>
@@ -43,10 +46,10 @@
 			{#each reactNative as row (row.fn)}
 				<tr>
 					<td><code>{row.fn}</code></td>
-					<td class="num">{row.iosJs}</td>
-					<td class="num">{row.iosRust}</td>
-					<td class="num">{row.androidJs}</td>
-					<td class="num">{row.androidRust}</td>
+					<td class="num">{compact(row.ios.js)}</td>
+					<td class="num">{compact(row.ios.rust)}</td>
+					<td class="num">{compact(row.android.js)}</td>
+					<td class="num">{compact(row.android.rust)}</td>
 				</tr>
 			{/each}
 		</tbody>
@@ -82,6 +85,8 @@
 		{perf.iterations.toLocaleString('en-US')} ({perf.node}, {perf.machine.platform}/{perf.machine.arch},
 		{date(perf.generatedAt)}). Numbers depend on the machine and its load; compare the ratios.
 	</p>
+	<h3>Speed relative to uuid@{perf.uuidVersion}</h3>
+	<RatioChart rows={perf.results} other="uuid@{perf.uuidVersion}" />
 	<table>
 		<thead>
 			<tr>

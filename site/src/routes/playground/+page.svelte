@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '../../lib/Seo.svelte';
 	import { onMount } from 'svelte';
 
 	type Lib = typeof import('react-native-uuid');
@@ -94,9 +95,7 @@
 		n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(0)}K` : n.toFixed(0);
 </script>
 
-<svelte:head>
-	<title>Playground · react-native-uuid</title>
-</svelte:head>
+<Seo title="Playground" description="Generate RFC 9562 UUIDs (v1, v3, v4, v5, v6, v7) in your browser with react-native-uuid (JavaScript) and its Rust backend (WebAssembly), compare their output and benchmark them." />
 
 <h1>Playground</h1>
 <p>

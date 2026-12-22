@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Seo from '../lib/Seo.svelte';
 	import { resolve } from '$app/paths';
-	import { reactNative } from '../lib/benchmarks';
+	import { compact, reactNative } from '../lib/benchmarks';
+	import { SITE_DESCRIPTION, SITE_URL } from '../lib/site';
 
 	const root = resolve('/');
 
@@ -24,14 +26,24 @@
 	let tab = $state(0);
 
 	const perf = reactNative;
+
+	// Structured data for search engines
+	const jsonLd = {
+		'@context': 'https://schema.org',
+		'@type': 'SoftwareSourceCode',
+		name: 'react-native-uuid',
+		description: SITE_DESCRIPTION,
+		url: SITE_URL,
+		codeRepository: 'https://github.com/eugenehp/react-native-uuid',
+		license: 'https://opensource.org/licenses/MIT',
+		programmingLanguage: ['TypeScript', 'JavaScript', 'Rust'],
+		author: { '@type': 'Person', name: 'Eugene Hauptmann' }
+	};
 </script>
 
+<Seo />
 <svelte:head>
-	<title>react-native-uuid: RFC 9562 UUIDs for React Native, the web, Node.js and Rust</title>
-	<meta
-		name="description"
-		content="RFC 9562 UUIDs (v1, v3, v4, v5, v6, v7) for React Native, browsers, Node.js and Rust, with identical output everywhere."
-	/>
+	{@html `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`}
 </svelte:head>
 
 <section class="hero">
@@ -117,10 +129,10 @@ uuid.validate('cfbff0d1-9375-5685-968c-48ce8b15ae17'); // true`}</code
 			{#each perf as row (row.fn)}
 				<tr>
 					<td><code>{row.fn}</code></td>
-					<td class="num">{row.iosJs}</td>
-					<td class="num">{row.iosRust}</td>
-					<td class="num">{row.androidJs}</td>
-					<td class="num">{row.androidRust}</td>
+					<td class="num">{compact(row.ios.js)}</td>
+					<td class="num">{compact(row.ios.rust)}</td>
+					<td class="num">{compact(row.android.js)}</td>
+					<td class="num">{compact(row.android.rust)}</td>
 				</tr>
 			{/each}
 		</tbody>
