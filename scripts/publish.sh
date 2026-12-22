@@ -92,31 +92,34 @@ npm_publish() { # <name> <version>
     fail "npm publish of $name@$version failed"
   fi
 
-  for _ in 1 2 3 4 5 6; do
-    npm_has "$name" "$version" && {
+  # npm can take a few minutes to make a new version visible ("Your package is
+  # being processed"). Poll for up to 5 minutes; if npm staged the publish
+  # instead (npm 12 staged publishing), approve it.
+  local i stage_id
+  for i in $(seq 1 30); do
+    if npm_has "$name" "$version"; then
       echo "$name@$version is live"
       return
-    }
-    sleep 5
+    fi
+    if [ $((i % 6)) = 3 ]; then
+      stage_id="$(npm stage list "$name" --json 2>/dev/null | node -e '
+        const [name, version] = process.argv.slice(1);
+        let list = [];
+        try { list = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch {}
+        if (!Array.isArray(list)) list = list.objects || list.stages || [];
+        const s = list.find(s => (s.name || s.package || s.packageName) === name && s.version === version);
+        if (s) console.log(s.id || s.stageId || s.stage_id || "");
+      ' "$name" "$version")"
+      if [ -n "$stage_id" ]; then
+        echo "$name@$version was staged ($stage_id); approving (npm will ask for 2FA)"
+        npm stage approve "$stage_id"
+      fi
+    fi
+    echo "Waiting for $name@$version to become available..."
+    sleep 10
   done
-
-  # Not live: look for a staged version to approve
-  local stage_id
-  stage_id="$(npm stage list "$name" --json 2>/dev/null | node -e '
-    const [name, version] = process.argv.slice(1);
-    let list = [];
-    try { list = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch {}
-    if (!Array.isArray(list)) list = list.objects || list.stages || [];
-    const s = list.find(s => (s.name || s.package || s.packageName) === name && s.version === version);
-    if (s) console.log(s.id || s.stageId || s.stage_id || "");
-  ' "$name" "$version")"
-  if [ -n "$stage_id" ]; then
-    echo "$name@$version was staged ($stage_id); approving (npm will ask for 2FA)"
-    npm stage approve "$stage_id"
-    npm_has "$name" "$version" || warn "$name@$version approved but not visible yet; check: npm view $name version"
-  else
-    fail "$name@$version was published but isn't live. Check: npm stage list; npm view $name versions"
-  fi
+  fail "$name@$version is not visible after 5 minutes. npm may still be processing it:
+       check npm view $name versions, then re-run this script (it skips what's published)."
 }
 
 cd "$ROOT"
