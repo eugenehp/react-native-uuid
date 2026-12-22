@@ -121,6 +121,7 @@ npm run prettier:check        # Check formatting without changes
 npm run build                 # Build CommonJS (dist/cjs) and ES modules (dist/esm)
 npm run check:package         # Build and validate package exports and types
 npm run size                  # Check bundle size limits (.size-limit.json)
+npm run clean                 # Remove build outputs: dist/, coverage/, rust/target/ and packages/rust builds
 
 # Benchmarking
 npm run bench:perf            # Performance benchmark vs the uuid package
@@ -155,21 +156,23 @@ npm run docs                  # Generate TypeDoc documentation
 
 The tag starts two GitHub Actions workflows, which publish with [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no tokens) and npm provenance:
 
-| Workflow                                                   | Publishes                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------- |
-| [`ci.yml`](./.github/workflows/ci.yml)                     | `react-native-uuid` to npm                                    |
-| [`release-rust.yml`](./.github/workflows/release-rust.yml) | the Rust crate to crates.io, `@react-native-uuid/rust` to npm |
+| Workflow                                                   | Does                                                                                                                                                                  |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`ci.yml`](./.github/workflows/ci.yml)                     | Publishes `react-native-uuid` to npm                                                                                                                                  |
+| [`release-rust.yml`](./.github/workflows/release-rust.yml) | Publishes the Rust crate to crates.io and `@react-native-uuid/rust` to npm, then creates the [GitHub release](https://github.com/eugenehp/react-native-uuid/releases) |
 
-Versions with a `-` (e.g. `3.2.0-rc.0`) go to the `next` dist-tag. Versions that are already published are skipped, so a failed run can be re-run (`gh run rerun <run-id> --failed`).
+The GitHub release gets the notes from the version's `CHANGELOG.md` section and these downloads: both npm tarballs, the `.crate`, the C API for iOS (xcframework) and Android (static libraries) with its header, and the WebAssembly builds. `scripts/github-release.sh` creates it, and can be run on its own after building (`--dry-run` shows the notes and files).
+
+Versions with a `-` (e.g. `3.2.0-rc.0`) go to the `next` dist-tag and are marked as pre-releases on GitHub. Versions that are already published are skipped, so a failed run can be re-run (`gh run rerun <run-id> --failed`).
 
 To publish from your machine instead (for example if CI is unavailable), run on the tagged commit:
 
 ```bash
 scripts/publish.sh --dry-run   # build, test and check everything, publish nothing
-scripts/publish.sh             # publish whatever isn't published yet (asks first)
+scripts/publish.sh             # publish what isn't published yet, then the GitHub release (asks first)
 ```
 
-It needs `npm login` and `cargo login`, plus macOS with Xcode, the Android NDK and the Rust targets for the native libraries; see `scripts/publish.sh --help`.
+It needs `npm login`, `cargo login` and `gh auth login`, plus macOS with Xcode, the Android NDK and the Rust targets for the native libraries; see `scripts/publish.sh --help`.
 
 ## Benchmarking
 

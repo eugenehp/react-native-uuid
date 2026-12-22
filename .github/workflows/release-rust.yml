@@ -1,10 +1,14 @@
-name: Release Rust
+name: Release
 
-# Publishes the Rust parts of a release when a version tag is pushed:
-#   - the `react-native-uuid` crate to crates.io
-#   - `@react-native-uuid/rust` to npm (WebAssembly, iOS and Android binaries
-#     are built here, from the tagged commit)
-# `react-native-uuid` itself is published by ci.yml. Both use trusted
+# Runs when a version tag is pushed:
+#   - publishes the `react-native-uuid` crate to crates.io
+#   - publishes `@react-native-uuid/rust` to npm (WebAssembly, iOS and Android
+#     binaries are built here, from the tagged commit)
+#   - creates the GitHub release: notes from CHANGELOG.md, npm tarballs, the
+#     .crate and the native/WebAssembly builds attached
+#     (scripts/github-release.sh)
+# `react-native-uuid` itself is published to npm by ci.yml.
+# Keep this file's name: crates.io and npm trust it by name. Both use trusted
 # publishing (OIDC), so no tokens are stored. Register this workflow
 # (release-rust.yml, no environment) as the trusted publisher on crates.io
 # for the crate and on npmjs.com for @react-native-uuid/rust.
@@ -25,7 +29,8 @@ jobs:
     # macOS: the iOS libraries need Xcode
     runs-on: macos-latest
     permissions:
-      contents: read
+      # Create the GitHub release
+      contents: write
       # Trusted publishing to crates.io and npm
       id-token: write
     steps:
@@ -94,8 +99,8 @@ jobs:
           node rust/scripts/gen-js-vectors.js "$RUNNER_TEMP/js_vectors.rs"
           cmp "$RUNNER_TEMP/js_vectors.rs" rust/react-native-uuid/tests/js_vectors.rs
 
+      # Always built: the GitHub release attaches these builds too
       - name: Build and test @react-native-uuid/rust
-        if: env.PUBLISH_NPM == 'true'
         working-directory: packages/rust
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
@@ -136,3 +141,8 @@ jobs:
             *) DIST_TAG=latest ;;
           esac
           npm publish --provenance --access public --tag "$DIST_TAG"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/github-release.sh

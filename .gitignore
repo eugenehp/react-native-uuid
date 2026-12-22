@@ -113,3 +113,6 @@ packages/rust/lib/
 packages/rust/wasm/
 packages/rust/ios/*.xcframework
 packages/rust/android/libs/
+
+# CMake cache from Android builds
+.cxx/

@@ -53,6 +53,7 @@
   },
   "scripts": {
     "build": "node scripts/build.js",
+    "clean": "node scripts/clean.js",
     "prepublishOnly": "npm run build",
     "prepare": "husky",
     "test": "jest",

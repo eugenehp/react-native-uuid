@@ -21,6 +21,7 @@
 #   --skip-npm-main    don't publish react-native-uuid to npm
 #   --skip-crate       don't publish the Rust crate
 #   --skip-npm-rust    don't publish @react-native-uuid/rust
+#   --skip-github-release  don't create/update the GitHub release
 #
 # Release steps: bump the version in package.json, packages/rust/package.json
 # and rust/Cargo.toml, update CHANGELOG.md, commit, tag vX.Y.Z, push, then run
@@ -45,6 +46,7 @@ YES=0
 DO_NPM_MAIN=1
 DO_CRATE=1
 DO_NPM_RUST=1
+DO_GH_RELEASE=1
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
@@ -52,6 +54,7 @@ for arg in "$@"; do
     --skip-npm-main) DO_NPM_MAIN=0 ;;
     --skip-crate) DO_CRATE=0 ;;
     --skip-npm-rust) DO_NPM_RUST=0 ;;
+    --skip-github-release) DO_GH_RELEASE=0 ;;
     -h | --help)
       awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"
       exit 0
@@ -150,6 +153,8 @@ if [ "$DO_NPM_RUST" = 1 ] && npm_has @react-native-uuid/rust "$VERSION"; then
 fi
 if [ "$DO_NPM_MAIN$DO_CRATE$DO_NPM_RUST" = 000 ]; then
   step "Everything for $VERSION is already published"
+  echo "To create or update only the GitHub release: build (npm run build, and"
+  echo "npm run build in packages/rust), then run scripts/github-release.sh"
   exit 0
 fi
 
@@ -169,6 +174,10 @@ step "Checking tools and logins"
 for tool in node npm git curl; do
   command -v "$tool" >/dev/null || fail "$tool not found"
 done
+if [ "$DO_GH_RELEASE" = 1 ] && [ "$DRY_RUN" = 0 ]; then
+  command -v gh >/dev/null || fail "gh (GitHub CLI) not found; install it or use --skip-github-release"
+  gh auth status >/dev/null 2>&1 || fail "not logged in to GitHub: gh auth login (or use --skip-github-release)"
+fi
 if [ "$DO_NPM_MAIN$DO_NPM_RUST" != 00 ]; then
   npm whoami >/dev/null 2>&1 || fail "not logged in to npm: npm login"
 fi
@@ -260,6 +269,10 @@ if [ "$DRY_RUN" = 1 ]; then
   [ "$DO_NPM_MAIN" = 0 ] || npm publish --dry-run
   [ "$DO_CRATE" = 0 ] || (cd "$RUST" && cargo publish -p react-native-uuid --dry-run --allow-dirty)
   [ "$DO_NPM_RUST" = 0 ] || (cd "$PKG" && npm publish --dry-run)
+  if [ "$DO_GH_RELEASE" = 1 ]; then
+    step "Dry run: GitHub release"
+    scripts/github-release.sh --dry-run
+  fi
   step "Dry run finished. Nothing was published."
   exit 0
 fi
@@ -269,6 +282,7 @@ echo "About to publish $VERSION:"
 [ "$DO_NPM_MAIN" = 0 ] || echo "  npm        react-native-uuid@$VERSION"
 [ "$DO_CRATE" = 0 ] || echo "  crates.io  react-native-uuid $VERSION"
 [ "$DO_NPM_RUST" = 0 ] || echo "  npm        @react-native-uuid/rust@$VERSION"
+[ "$DO_GH_RELEASE" = 0 ] || echo "  GitHub     release $TAG"
 if [ "$YES" = 0 ]; then
   read -r -p "Publish? Published versions can't be replaced. [y/N] " answer
   [ "$answer" = y ] || [ "$answer" = Y ] || fail "cancelled"
@@ -290,6 +304,11 @@ if [ "$DO_NPM_RUST" = 1 ]; then
   cd "$PKG"
   npm_publish @react-native-uuid/rust "$VERSION"
   cd "$ROOT"
+fi
+
+if [ "$DO_GH_RELEASE" = 1 ]; then
+  step "Creating the GitHub release $TAG"
+  scripts/github-release.sh
 fi
 
 step "Published $VERSION"
