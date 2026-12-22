@@ -107,3 +107,9 @@ temp/
 # OS-specific
 Thumbs.db
 .DS_Store
+# Rust (rust/) and packages/rust build outputs
+rust/target/
+packages/rust/lib/
+packages/rust/wasm/
+packages/rust/ios/*.xcframework
+packages/rust/android/libs/

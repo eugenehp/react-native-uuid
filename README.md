@@ -92,6 +92,13 @@ Call `uuid.randomSource()` to check which one your app is using.
 - **Node.js 22+** is required.
 - **React Native:** run `pod install` and rebuild the app to link the native random module.
 
+## Rust
+
+The same UUID logic is available in Rust, with identical output for identical inputs:
+
+- **Rust crate** [`react-native-uuid`](./rust/react-native-uuid): `cargo add react-native-uuid`. Lives in [`rust/`](./rust).
+- **Rust backend for JavaScript** [`@react-native-uuid/rust`](./packages/rust): a separate npm package with the same API. Uses JSI on React Native (New Architecture, 40-100x faster than JS on Hermes) and WebAssembly in browsers and Node.js. This package (`react-native-uuid`) stays pure JavaScript and does not depend on it.
+
 ## Development
 
 ### Available Scripts

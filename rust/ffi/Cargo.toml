@@ -1,0 +1,16 @@
+[package]
+name = "react-native-uuid-ffi"
+description = "C API for the react-native-uuid crate, used by the React Native JSI module."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "react_native_uuid_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+react-native-uuid = { path = "../react-native-uuid" }
+getrandom = "0.4"

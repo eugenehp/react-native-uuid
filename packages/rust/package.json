@@ -1,0 +1,90 @@
+{
+  "name": "@react-native-uuid/rust",
+  "version": "3.0.0",
+  "description": "Rust backend for react-native-uuid: WebAssembly in browsers and Node.js, a JSI module on React Native (New Architecture).",
+  "type": "module",
+  "main": "./lib/node.js",
+  "types": "./lib/node.d.ts",
+  "exports": {
+    ".": {
+      "react-native": {
+        "types": "./lib/native.d.ts",
+        "default": "./lib/native.js"
+      },
+      "node": {
+        "types": "./lib/node.d.ts",
+        "default": "./lib/node.js"
+      },
+      "default": {
+        "types": "./lib/web.d.ts",
+        "default": "./lib/web.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "wasm",
+    "cpp",
+    "ios",
+    "android/build.gradle",
+    "android/CMakeLists.txt",
+    "android/src",
+    "android/libs",
+    "react-native-uuid-rust.podspec",
+    "!**/*.map"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "npm run build:wasm && npm run build:ts",
+    "build:ts": "rm -rf lib && tsc -p tsconfig.json",
+    "build:wasm": "scripts/build-wasm.sh",
+    "build:ios": "scripts/build-ios.sh",
+    "build:android": "scripts/build-android.sh",
+    "test": "node --test 'test/*.test.js'"
+  },
+  "peerDependencies": {
+    "react-native": ">=0.76",
+    "react-native-uuid": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "react-native": "^0.89.1",
+    "react-native-uuid": "file:../..",
+    "typescript": "~5.9"
+  },
+  "codegenConfig": {
+    "name": "RNUUIDRustSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.reactnativeuuid.rust"
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eugenehp/react-native-uuid.git",
+    "directory": "packages/rust"
+  },
+  "keywords": [
+    "uuid",
+    "rust",
+    "wasm",
+    "jsi",
+    "react-native"
+  ],
+  "author": "Eugene Hauptmann",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}

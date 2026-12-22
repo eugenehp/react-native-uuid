@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["react-native-uuid", "ffi", "wasm"]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+authors = ["Eugene Hauptmann"]
+repository = "https://github.com/eugenehp/react-native-uuid"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+
+# Small WebAssembly output (used by packages/rust/scripts/build-wasm.sh)
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+panic = "abort"

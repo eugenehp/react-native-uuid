@@ -3,3 +3,8 @@ docs/
 coverage/
 benchmarks/results/
 package-lock.json
+rust/target/
+rust/react-native-uuid/tests/js_vectors.rs
+packages/*/lib/
+packages/*/wasm/
+packages/*/package-lock.json

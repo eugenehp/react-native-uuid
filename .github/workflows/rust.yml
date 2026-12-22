@@ -1,0 +1,108 @@
+name: Rust
+
+on:
+  push:
+    branches: [master, main, develop]
+  pull_request:
+    branches: [master, main, develop]
+
+jobs:
+  crate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+          cache: 'npm'
+
+      - name: Versions match the npm packages
+        run: node scripts/check-versions.js
+
+      - name: Format
+        run: cargo fmt --manifest-path rust/Cargo.toml --all --check
+
+      - name: Clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --manifest-path rust/Cargo.toml --workspace
+
+      - name: Build without default features
+        run: cargo build --manifest-path rust/Cargo.toml -p react-native-uuid --no-default-features
+
+      # The Rust crate must produce the same UUIDs as the JS package
+      - name: Check JS vectors are up to date
+        run: |
+          npm ci
+          npm run build
+          node rust/scripts/gen-js-vectors.js
+          git diff --exit-code rust/react-native-uuid/tests/js_vectors.rs
+
+  wasm-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-bindgen CLI and wasm-opt
+        run: |
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          sudo apt-get update && sudo apt-get install -y binaryen
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+
+      - name: Build react-native-uuid (peer dependency)
+        run: npm ci && npm run build
+
+      - name: Build and test @react-native-uuid/rust
+        working-directory: packages/rust
+        run: |
+          npm ci
+          npm run build:wasm
+          npm run build:ts
+          npm test
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios
+
+      - name: Build iOS xcframework
+        run: packages/rust/scripts/build-ios.sh
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android, i686-linux-android
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r27c
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Android static libraries
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: packages/rust/scripts/build-android.sh

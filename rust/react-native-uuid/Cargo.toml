@@ -1,0 +1,24 @@
+[package]
+name = "react-native-uuid"
+description = "RFC 9562 UUIDs (v1, v3, v4, v5, v6, v7) with the same output as the react-native-uuid and uuid npm packages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["uuid", "guid", "rfc9562", "uuidv7", "react-native"]
+categories = ["data-structures", "encoding"]
+
+[lib]
+name = "react_native_uuid"
+
+[features]
+default = ["rng"]
+# Random bytes from the OS (getrandom) for v1(), v4(), v6() and v7().
+# Without it, use the *_from_random / *_at functions and supply the bytes.
+rng = ["dep:getrandom"]
+
+[dependencies]
+getrandom = { version = "0.4", optional = true }

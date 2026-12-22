@@ -1,0 +1,60 @@
+def safeExtGet(prop, fallback) {
+  rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+}
+
+// The app's react-native package, for its CMake helpers (folly flags)
+def reactNativeDir = new File(
+  ["node", "--print", "require.resolve('react-native/package.json')"]
+    .execute(null, rootDir).text.trim()
+).getParentFile().absolutePath
+
+apply plugin: "com.android.library"
+// Runs codegen for the module spec (NativeRNUUIDRustSpec)
+apply plugin: "com.facebook.react"
+
+android {
+  namespace "com.reactnativeuuid.rust"
+
+  compileSdkVersion safeExtGet("compileSdkVersion", 35)
+  ndkVersion safeExtGet("ndkVersion", "27.1.12297006")
+
+  defaultConfig {
+    minSdkVersion safeExtGet("minSdkVersion", 24)
+    targetSdkVersion safeExtGet("targetSdkVersion", 35)
+
+    externalNativeBuild {
+      cmake {
+        arguments "-DANDROID_STL=c++_shared", "-DREACT_NATIVE_DIR=${reactNativeDir}"
+      }
+    }
+    ndk {
+      // ABIs with a prebuilt Rust library (scripts/build-android.sh)
+      abiFilters "arm64-v8a", "armeabi-v7a", "x86_64", "x86"
+    }
+  }
+
+  buildFeatures {
+    prefab true
+  }
+
+  externalNativeBuild {
+    cmake {
+      path "CMakeLists.txt"
+    }
+  }
+
+  packagingOptions {
+    // Provided by React Native
+    excludes += ["**/libc++_shared.so", "**/libfbjni.so", "**/libjsi.so", "**/libreactnative.so"]
+  }
+}
+
+repositories {
+  google()
+  mavenCentral()
+}
+
+dependencies {
+  // Version is resolved by the React Native Gradle plugin in the host app
+  implementation "com.facebook.react:react-android"
+}
