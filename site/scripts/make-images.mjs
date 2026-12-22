@@ -13,40 +13,50 @@ const CHROME =
 	process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 // The icon: the five groups of a UUID (8-4-4-4-12 hex digits) as bars
+const gradient = `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient></defs>`;
 const bars = `<g fill="#ffffff">
   <rect x="10" y="15" width="28" height="8" rx="4"/><rect x="41" y="15" width="13" height="8" rx="4"/>
   <rect x="10" y="28" width="14" height="8" rx="4"/><rect x="27" y="28" width="14" height="8" rx="4"/>
   <rect x="10" y="41" width="44" height="8" rx="4"/></g>`;
+const svgIcon = (size, radius = 14) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" style="display:block">${gradient}<rect width="64" height="64" rx="${radius}" fill="url(#bg)"/>${bars}</svg>`;
 
 // Apple touch icon: full square, iOS rounds the corners itself
-const icon = `<!doctype html><html><body style="margin:0">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="180" height="180" style="display:block">
-<rect width="64" height="64" fill="#6d28d9"/>${bars}</svg></body></html>`;
+const icon = `<!doctype html><html><body style="margin:0">${svgIcon(180, 0)}</body></html>`;
 
-const card = `<!doctype html><html><head><meta charset="utf-8"><style>
-  body { margin:0; width:1200px; height:630px; background:#111418; color:#e6e9ed;
-         font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
-  .card { box-sizing:border-box; height:630px; padding:64px 80px 60px;
-          display:flex; flex-direction:column; justify-content:space-between;
-          border-top:10px solid #6d28d9; }
-  .head { display:flex; align-items:center; gap:32px; }
-  h1 { font-size:76px; margin:0; letter-spacing:-1px; }
-  p { font-size:36px; margin:28px 0 0; color:#c3c8cf; line-height:1.3; max-width:980px; }
-  ul { list-style:none; padding:0; margin:0; display:grid; gap:14px; font-size:30px; }
-  li::before { content:''; display:inline-block; width:12px; height:12px; border-radius:3px;
-               background:#a78bfa; margin-right:14px; vertical-align:middle; }
-  .url { font-size:26px; color:#9aa4af; font-family: ui-monospace, Menlo, monospace; }
+// Social card (website og:image and the GitHub repository preview). A real
+// v7 UUID with each group underlined, matching the icon's five bars.
+const SAMPLE = '01a29d31-6bba-778a-adc5-4de3b419cd66';
+const card = (width, height, footer) => `<!doctype html><html><head><meta charset="utf-8"><style>
+  body { margin:0; width:${width}px; height:${height}px; color:#e6e9ed;
+         font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+         background: radial-gradient(circle at 88% 8%, rgba(139,92,246,.38), transparent 48%),
+                     radial-gradient(circle at 0% 100%, rgba(91,33,182,.25), transparent 40%), #0f1216; }
+  .card { box-sizing:border-box; height:${height}px; padding:62px 80px 56px;
+          display:flex; flex-direction:column; justify-content:space-between; }
+  .head { display:flex; align-items:center; gap:30px; }
+  h1 { font-size:78px; margin:0; letter-spacing:-1.5px; }
+  p { font-size:34px; margin:22px 0 0; color:#c3c8cf; line-height:1.3; }
+  .uuid { display:flex; gap:6px; font: 600 ${Math.floor(width / 28)}px ui-monospace, 'SF Mono', Menlo, monospace; color:#f3f0ff; }
+  .uuid span { display:flex; flex-direction:column; gap:12px; }
+  .uuid span::after { content:''; height:10px; border-radius:5px; background:#a78bfa; }
+  .uuid em { font-style:normal; color:#6f6a86; }
+  .foot { display:flex; justify-content:space-between; align-items:center; }
+  .chips { display:flex; gap:12px; }
+  .chips b { font-weight:500; font-size:24px; padding:8px 16px; border-radius:999px;
+             background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); }
+  .url { font-size:24px; color:#9aa4af; font-family: ui-monospace, Menlo, monospace; }
 </style></head><body><div class="card">
   <div>
-    <div class="head">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="112" height="112">
-        <rect width="64" height="64" rx="14" fill="#6d28d9"/>${bars}</svg>
-      <h1>react-native-uuid</h1>
-    </div>
-    <p>RFC 9562 UUIDs for React Native, browsers, Node.js and Rust</p>
+    <div class="head">${svgIcon(112)}<h1>react-native-uuid</h1></div>
+    <p>RFC 9562 UUIDs with one output across JavaScript and Rust</p>
   </div>
-  <ul><li>Same output in JS and Rust</li><li>15–45× faster with Rust on React Native</li><li>no_std crate</li></ul>
-  <div class="url">eugenehp.github.io/react-native-uuid</div>
+  <div class="uuid">${SAMPLE.split('-').map((g) => `<span>${g}</span>`).join('<em>-</em>')}</div>
+  <div class="foot">
+    <div class="chips"><b>React Native</b><b>Web</b><b>Node.js</b><b>Rust</b></div>
+    <div class="url">${footer}</div>
+  </div>
 </div></body></html>`;
 
 const profile = mkdtempSync(join(tmpdir(), 'rnuuid-images-'));
@@ -97,12 +107,19 @@ try {
 			clip: { x: 0, y: 0, width, height, scale: 1 }
 		});
 		writeFileSync(join(STATIC, file), Buffer.from(data, 'base64'));
-		console.log(`wrote static/${file} (${width}x${height})`);
+		console.log(`wrote ${join('site/static', file)} (${width}x${height})`);
 	};
 
 	await send('Page.enable');
 	await shot(icon, 180, 180, 'apple-touch-icon.png');
-	await shot(card, 1200, 630, 'og.png');
+	await shot(card(1200, 630, 'eugenehp.github.io/react-native-uuid'), 1200, 630, 'og.png');
+	// GitHub repository social preview (Settings > Social preview; 1280x640)
+	await shot(
+		card(1280, 640, 'github.com/eugenehp/react-native-uuid'),
+		1280,
+		640,
+		'../../.github/social-preview.png'
+	);
 	ws.close();
 } finally {
 	chrome.kill();

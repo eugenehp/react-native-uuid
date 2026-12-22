@@ -15,4 +15,4 @@ BASE_PATH=/react-native-uuid npm run build    # static site in build/
 (cd .. && npm ci) && scripts/build-api-docs.sh   # add the API reference to build/api/
 ```
 
-`static/favicon.svg` is the icon (the five groups of a UUID, 8-4-4-4-12, as bars). `static/apple-touch-icon.png` and the social card `static/og.png` are rendered from it with `node scripts/make-images.mjs` (needs Google Chrome); re-run it after changing the icon or the card text.
+`static/favicon.svg` is the icon (the five groups of a UUID, 8-4-4-4-12, as bars). `static/apple-touch-icon.png`, the website's social card `static/og.png` and the GitHub repository preview `../.github/social-preview.png` (also the README banner; upload it under the repository's Settings > Social preview) are rendered from it with `node scripts/make-images.mjs` (needs Google Chrome); re-run it after changing the icon or the card text.

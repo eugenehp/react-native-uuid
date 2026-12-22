@@ -1,5 +1,9 @@
 # react-native-uuid
 
+<p align="center">
+  <img src="./.github/social-preview.png" alt="react-native-uuid: RFC 9562 UUIDs with one output across JavaScript and Rust, for React Native, Web, Node.js and Rust" width="100%">
+</p>
+
 [![npm version](https://img.shields.io/npm/v/react-native-uuid.svg)](https://www.npmjs.com/package/react-native-uuid)
 [![npm downloads](https://img.shields.io/npm/dm/react-native-uuid.svg)](https://www.npmjs.com/package/react-native-uuid)
 [![crates.io](https://img.shields.io/crates/v/react-native-uuid.svg)](https://crates.io/crates/react-native-uuid)
