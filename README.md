@@ -130,6 +130,47 @@ npm run bench:security        # Run security benchmark with pass/fail thresholds
 npm run docs                  # Generate TypeDoc documentation
 ```
 
+### Releasing
+
+`react-native-uuid` (npm), the [`react-native-uuid` Rust crate](./rust/react-native-uuid) and [`@react-native-uuid/rust`](./packages/rust) (npm) are released together with the same version.
+
+1. Set the new version in `package.json`, `packages/rust/package.json` and `rust/Cargo.toml`, then check they match:
+
+   ```bash
+   npm version X.Y.Z --no-git-tag-version
+   (cd packages/rust && npm version X.Y.Z --no-git-tag-version)
+   # edit `version = "X.Y.Z"` under [workspace.package] in rust/Cargo.toml
+   node scripts/check-versions.js
+   ```
+
+2. Move the notes under `## [Unreleased]` in `CHANGELOG.md` to a new `## [X.Y.Z] - YYYY-MM-DD` section.
+
+3. Commit, tag and push:
+
+   ```bash
+   git commit -am "X.Y.Z"
+   git tag vX.Y.Z
+   git push && git push --tags
+   ```
+
+The tag starts two GitHub Actions workflows, which publish with [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no tokens) and npm provenance:
+
+| Workflow                                                   | Publishes                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------- |
+| [`ci.yml`](./.github/workflows/ci.yml)                     | `react-native-uuid` to npm                                    |
+| [`release-rust.yml`](./.github/workflows/release-rust.yml) | the Rust crate to crates.io, `@react-native-uuid/rust` to npm |
+
+Versions with a `-` (e.g. `3.2.0-rc.0`) go to the `next` dist-tag. Versions that are already published are skipped, so a failed run can be re-run (`gh run rerun <run-id> --failed`).
+
+To publish from your machine instead (for example if CI is unavailable), run on the tagged commit:
+
+```bash
+scripts/publish.sh --dry-run   # build, test and check everything, publish nothing
+scripts/publish.sh             # publish whatever isn't published yet (asks first)
+```
+
+It needs `npm login` and `cargo login`, plus macOS with Xcode, the Android NDK and the Rust targets for the native libraries; see `scripts/publish.sh --help`.
+
 ## Benchmarking
 
 `npm run bench:perf` measures operations per second for each function in Node.js, next to the [`uuid`](https://github.com/uuidjs/uuid) package in the same process (best of 7 interleaved runs). Results depend on the machine, so compare the ratios rather than absolute numbers; Hermes on a device is slower in absolute terms.
