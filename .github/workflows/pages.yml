@@ -40,6 +40,8 @@ jobs:
         working-directory: site
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Contributors page: GitHub API with a higher rate limit
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           npm ci
           npm run check

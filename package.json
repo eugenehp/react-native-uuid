@@ -70,6 +70,7 @@
     "check:package": "npm run build && node scripts/check-dist.js && publint --strict && attw --pack .",
     "size": "size-limit"
   },
+  "homepage": "https://eugenehp.github.io/react-native-uuid/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eugenehp/react-native-uuid.git"
@@ -90,7 +91,6 @@
   "bugs": {
     "url": "https://github.com/eugenehp/react-native-uuid/issues"
   },
-  "homepage": "https://github.com/eugenehp/react-native-uuid#readme",
   "peerDependencies": {
     "react-native": ">=0.74.0"
   },

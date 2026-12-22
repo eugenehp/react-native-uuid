@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { reactNative } from '../lib/benchmarks';
 
 	const root = resolve('/');
 
@@ -22,13 +23,7 @@
 	];
 	let tab = $state(0);
 
-	// React Native 0.89 Release builds of the test app (4.0.0), on an Apple
-	// Silicon Mac. Operations per second.
-	const perf = [
-		{ fn: 'v4()', iosJs: '251K', iosRust: '10.0M', androidJs: '80K', androidRust: '1.19M' },
-		{ fn: 'v7()', iosJs: '226K', iosRust: '10.0M', androidJs: '182K', androidRust: '6.25M' },
-		{ fn: 'v5(name, DNS)', iosJs: '68K', iosRust: '1.43M', androidJs: '56K', androidRust: '909K' }
-	];
+	const perf = reactNative;
 </script>
 
 <svelte:head>
@@ -131,8 +126,9 @@ uuid.validate('cfbff0d1-9375-5685-968c-48ce8b15ae17'); // true`}</code
 		</tbody>
 	</table>
 	<p class="muted">
-		In browsers and Node.js, V8 makes the JS path fast already; see the
-		<a href={resolve('/playground')}>playground</a> to compare on your machine.
+		More numbers (sizes, Node.js, randomness checks) on the
+		<a href={resolve('/benchmarks')}>benchmarks</a> page; compare in your browser in the
+		<a href={resolve('/playground')}>playground</a>.
 	</p>
 </section>
 

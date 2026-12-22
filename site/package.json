@@ -26,6 +26,7 @@
 	},
 	"dependencies": {
 		"@react-native-uuid/rust": "^4.0.0",
+		"marked": "^18.4.4",
 		"react-native-uuid": "^4.0.0"
 	}
 }

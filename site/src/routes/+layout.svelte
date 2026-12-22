@@ -9,6 +9,13 @@
 	// The API reference isn't a SvelteKit route: it's static HTML copied into
 	// build/api/ by scripts/build-api-docs.sh
 	const root = resolve('/');
+
+	const pages = [
+		['/playground', 'Playground'],
+		['/benchmarks', 'Benchmarks'],
+		['/changelog', 'Changelog'],
+		['/contributors', 'Contributors']
+	] as const;
 </script>
 
 <svelte:head>
@@ -18,9 +25,9 @@
 <header>
 	<nav>
 		<a class="brand" href={resolve('/')}>react-native-uuid</a>
-		<a href={resolve('/playground')} aria-current={page.route.id === '/playground' ? 'page' : undefined}
-			>Playground</a
-		>
+		{#each pages as [route, label] (route)}
+			<a href={resolve(route)} aria-current={page.route.id === route ? 'page' : undefined}>{label}</a>
+		{/each}
 		<a href="{root}api/js/">JS API</a>
 		<a href="{root}api/rust/react_native_uuid/">Rust API</a>
 		<span class="spacer"></span>

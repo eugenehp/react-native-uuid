@@ -70,6 +70,7 @@
   "engines": {
     "node": ">=22.0.0"
   },
+  "homepage": "https://eugenehp.github.io/react-native-uuid/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eugenehp/react-native-uuid.git",

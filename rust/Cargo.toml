@@ -9,6 +9,7 @@ rust-version = "1.85"
 license = "MIT"
 authors = ["Eugene Hauptmann"]
 repository = "https://github.com/eugenehp/react-native-uuid"
+homepage = "https://eugenehp.github.io/react-native-uuid/"
 
 [profile.dev]
 # The FFI crate is no_std: panics abort (they can't cross the C boundary).
