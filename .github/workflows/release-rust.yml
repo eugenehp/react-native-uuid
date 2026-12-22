@@ -19,9 +19,17 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Re-run a release for an existing tag with this (fixed) workflow:
+  #   gh workflow run release-rust.yml -f tag=vX.Y.Z
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag to release, e.g. v4.0.0'
+        required: true
+        type: string
 
 concurrency:
-  group: release-rust-${{ github.ref }}
+  group: release-rust-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -35,22 +43,30 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Check the tag matches all versions
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           node scripts/check-versions.js
           VERSION=$(node -p "require('./package.json').version")
-          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match version $VERSION"
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "Tag $TAG does not match version $VERSION"
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - name: Check Rust dependencies (cargo deny)
-        uses: EmbarkStudios/cargo-deny-action@v2
+      # cargo-deny-action is a container action (Linux only); this job runs
+      # on macOS, so install the binary instead
+      - uses: taiki-e/install-action@v2
         with:
-          manifest-path: rust/Cargo.toml
-          command: check
+          tool: cargo-deny
+
+      - name: Check Rust dependencies (cargo deny)
+        working-directory: rust
+        run: cargo deny check
 
       - name: Check what's already published
         run: |

@@ -163,7 +163,7 @@ The tag starts two GitHub Actions workflows, which publish with [trusted publish
 
 The GitHub release gets the notes from the version's `CHANGELOG.md` section and these downloads: both npm tarballs, the `.crate`, the C API for iOS (xcframework) and Android (static libraries) with its header, and the WebAssembly builds. `scripts/github-release.sh` creates it, and can be run on its own after building (`--dry-run` shows the notes and files).
 
-Versions with a `-` (e.g. `3.2.0-rc.0`) go to the `next` dist-tag and are marked as pre-releases on GitHub. Versions that are already published are skipped, so a failed run can be re-run (`gh run rerun <run-id> --failed`).
+Versions with a `-` (e.g. `3.2.0-rc.0`) go to the `next` dist-tag and are marked as pre-releases on GitHub. Versions that are already published are skipped, so a failed run can be re-run (`gh run rerun <run-id> --failed`). Re-runs use the workflow as it was at the tag; after fixing the release workflow itself, run the fixed version for the existing tag with `gh workflow run release-rust.yml -f tag=vX.Y.Z`.
 
 To publish from your machine instead (for example if CI is unavailable), run on the tagged commit:
 
