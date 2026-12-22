@@ -32,7 +32,7 @@ Fast, dependency-free [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562) UUIDs f
 | [`@react-native-uuid/rust`](https://www.npmjs.com/package/@react-native-uuid/rust) | The same API backed by Rust: JSI on React Native (New Architecture), WebAssembly in browsers and Node.js. [Details](./packages/rust) |
 | [`react-native-uuid`](https://crates.io/crates/react-native-uuid) (crate)          | UUIDs in Rust with the same output. `no_std`, no allocation. [Details](./rust/react-native-uuid)                                     |
 
-All three are released together with the same version.
+All three are released together with the same version. The npm packages are also on [GitHub Packages](https://github.com/eugenehp?tab=packages&repo_name=react-native-uuid) as `@eugenehp/react-native-uuid` and `@eugenehp/react-native-uuid-rust`; installing from there needs a [GitHub token](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#installing-a-package), so npmjs.com is the simpler choice.
 
 ## Installation
 

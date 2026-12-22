@@ -4,6 +4,9 @@
 #   2. crates.io react-native-uuid          (rust/react-native-uuid)
 #   3. npm       @react-native-uuid/rust    (packages/rust, with WebAssembly,
 #                                            iOS and Android binaries)
+#   4. GitHub Packages: copies of both npm packages as
+#      @eugenehp/react-native-uuid and @eugenehp/react-native-uuid-rust
+#   5. the GitHub release
 #
 # Pushing a vX.Y.Z tag does the same in CI: ci.yml publishes react-native-uuid
 # and .github/workflows/release-rust.yml the other two. Use this script when
@@ -21,6 +24,7 @@
 #   --skip-npm-main    don't publish react-native-uuid to npm
 #   --skip-crate       don't publish the Rust crate
 #   --skip-npm-rust    don't publish @react-native-uuid/rust
+#   --skip-github-packages don't publish the copies to GitHub Packages
 #   --skip-github-release  don't create/update the GitHub release
 #
 # Release steps: bump the version in package.json, packages/rust/package.json
@@ -46,6 +50,7 @@ YES=0
 DO_NPM_MAIN=1
 DO_CRATE=1
 DO_NPM_RUST=1
+DO_GH_PACKAGES=1
 DO_GH_RELEASE=1
 for arg in "$@"; do
   case "$arg" in
@@ -54,6 +59,7 @@ for arg in "$@"; do
     --skip-npm-main) DO_NPM_MAIN=0 ;;
     --skip-crate) DO_CRATE=0 ;;
     --skip-npm-rust) DO_NPM_RUST=0 ;;
+    --skip-github-packages) DO_GH_PACKAGES=0 ;;
     --skip-github-release) DO_GH_RELEASE=0 ;;
     -h | --help)
       awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"
@@ -178,6 +184,10 @@ if [ "$DO_GH_RELEASE" = 1 ] && [ "$DRY_RUN" = 0 ]; then
   command -v gh >/dev/null || fail "gh (GitHub CLI) not found; install it or use --skip-github-release"
   gh auth status >/dev/null 2>&1 || fail "not logged in to GitHub: gh auth login (or use --skip-github-release)"
 fi
+if [ "$DO_GH_PACKAGES" = 1 ] && [ "$DRY_RUN" = 0 ] && [ -z "${GITHUB_TOKEN:-}" ]; then
+  gh auth status 2>&1 | grep -q "write:packages" ||
+    fail "GitHub Packages needs a token with write:packages: gh auth refresh -s write:packages (or use --skip-github-packages)"
+fi
 if [ "$DO_NPM_MAIN$DO_NPM_RUST" != 00 ]; then
   npm whoami >/dev/null 2>&1 || fail "not logged in to npm: npm login"
 fi
@@ -275,6 +285,11 @@ if [ "$DRY_RUN" = 1 ]; then
   [ "$DO_NPM_MAIN" = 0 ] || npm publish --dry-run
   [ "$DO_CRATE" = 0 ] || (cd "$RUST" && cargo publish -p react-native-uuid --dry-run --allow-dirty)
   [ "$DO_NPM_RUST" = 0 ] || (cd "$PKG" && npm publish --dry-run)
+  if [ "$DO_GH_PACKAGES" = 1 ]; then
+    step "Dry run: GitHub Packages"
+    [ "$DO_NPM_MAIN" = 0 ] || scripts/publish-github-packages.sh . @eugenehp/react-native-uuid --dry-run
+    [ "$DO_NPM_RUST" = 0 ] || scripts/publish-github-packages.sh packages/rust @eugenehp/react-native-uuid-rust --dry-run
+  fi
   if [ "$DO_GH_RELEASE" = 1 ]; then
     step "Dry run: GitHub release"
     scripts/github-release.sh --dry-run
@@ -288,6 +303,10 @@ echo "About to publish $VERSION:"
 [ "$DO_NPM_MAIN" = 0 ] || echo "  npm        react-native-uuid@$VERSION"
 [ "$DO_CRATE" = 0 ] || echo "  crates.io  react-native-uuid $VERSION"
 [ "$DO_NPM_RUST" = 0 ] || echo "  npm        @react-native-uuid/rust@$VERSION"
+if [ "$DO_GH_PACKAGES" = 1 ]; then
+  [ "$DO_NPM_MAIN" = 0 ] || echo "  GitHub     @eugenehp/react-native-uuid@$VERSION (GitHub Packages)"
+  [ "$DO_NPM_RUST" = 0 ] || echo "  GitHub     @eugenehp/react-native-uuid-rust@$VERSION (GitHub Packages)"
+fi
 [ "$DO_GH_RELEASE" = 0 ] || echo "  GitHub     release $TAG"
 if [ "$YES" = 0 ]; then
   read -r -p "Publish? Published versions can't be replaced. [y/N] " answer
@@ -310,6 +329,12 @@ if [ "$DO_NPM_RUST" = 1 ]; then
   cd "$PKG"
   npm_publish @react-native-uuid/rust "$VERSION"
   cd "$ROOT"
+fi
+
+if [ "$DO_GH_PACKAGES" = 1 ]; then
+  step "Publishing to GitHub Packages"
+  [ "$DO_NPM_MAIN" = 0 ] || scripts/publish-github-packages.sh . @eugenehp/react-native-uuid
+  [ "$DO_NPM_RUST" = 0 ] || scripts/publish-github-packages.sh packages/rust @eugenehp/react-native-uuid-rust
 fi
 
 if [ "$DO_GH_RELEASE" = 1 ]; then

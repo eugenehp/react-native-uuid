@@ -51,6 +51,8 @@ jobs:
       contents: read
       # Required for npm trusted publishing (OIDC) and provenance
       id-token: write
+      # GitHub Packages
+      packages: write
     steps:
       - uses: actions/checkout@v7
 
@@ -86,3 +88,10 @@ jobs:
             *) DIST_TAG=latest ;;
           esac
           npm publish --provenance --access public --tag "$DIST_TAG"
+
+      # Copy as @eugenehp/react-native-uuid (GitHub Packages only accepts
+      # names scoped to the repository owner); skipped if already there
+      - name: Publish to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/publish-github-packages.sh . @eugenehp/react-native-uuid

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Releases also publish both npm packages to GitHub Packages, as `@eugenehp/react-native-uuid` and `@eugenehp/react-native-uuid-rust` (GitHub's npm registry requires the owner's scope). `scripts/publish.sh` does the same; skip it with `--skip-github-packages`.
+
 ## [4.0.1] - 2026-12-22
 
 All three packages share this version; only `react-native-uuid` (npm) has code changes.

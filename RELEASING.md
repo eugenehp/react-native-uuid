@@ -45,6 +45,7 @@ Two workflows publish with [trusted publishing](https://docs.npmjs.com/trusted-p
 - Versions containing `-` (e.g. `4.1.0-rc.0`) go to the npm `next` dist-tag and are marked as pre-releases on GitHub; `npm install react-native-uuid` keeps installing the latest stable release.
 - Versions that are already published are skipped, so a failed run can be re-run: `gh run rerun <run-id> --failed`.
 - A re-run uses the workflow file as it was at the tag. After fixing a release workflow, run the fixed version for the existing tag with `gh workflow run release-rust.yml -f tag=vX.Y.Z`.
+- Both workflows also publish copies of the npm packages to [GitHub Packages](https://github.com/eugenehp?tab=packages&repo_name=react-native-uuid) (with [`scripts/publish-github-packages.sh`](scripts/publish-github-packages.sh), using the workflow's own token). GitHub's npm registry only accepts names scoped to the repository owner, so they are `@eugenehp/react-native-uuid` and `@eugenehp/react-native-uuid-rust`; only the name differs. The Rust crate isn't there: GitHub Packages has no Cargo registry.
 - The GitHub release (made by [`scripts/github-release.sh`](scripts/github-release.sh)) carries the changelog section and these downloads: both npm tarballs, the `.crate`, the C API for iOS (xcframework) and Android (static libraries) with its header, and the WebAssembly builds.
 
 **One-time setup** (already done for this repository): register each workflow as the trusted publisher of its packages, with no environment:
@@ -62,7 +63,7 @@ scripts/publish.sh --dry-run   # build, test and check everything; publish nothi
 scripts/publish.sh             # publish what isn't published yet, then the GitHub release (asks first)
 ```
 
-It needs `npm login`, `cargo login` and `gh auth login`, plus macOS with Xcode, the Android NDK, `cargo-ndk`, the `wasm-bindgen` CLI pinned in `rust/wasm/Cargo.toml`, the Rust `llvm-tools` component and the iOS, Android and wasm32 targets. See `scripts/publish.sh --help`.
+It needs `npm login`, `cargo login` and `gh auth login` (with `gh auth refresh -s write:packages` for GitHub Packages, or `--skip-github-packages`), plus macOS with Xcode, the Android NDK, `cargo-ndk`, the `wasm-bindgen` CLI pinned in `rust/wasm/Cargo.toml`, the Rust `llvm-tools` component and the iOS, Android and wasm32 targets. See `scripts/publish.sh --help`.
 
 ## Benchmarks and stored results
 
