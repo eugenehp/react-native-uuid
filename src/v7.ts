@@ -19,6 +19,10 @@ export type V7Options = {
 let _msecs = -Infinity;
 let _seq = 0;
 
+// Random 31-bit starting sequence (same as the `uuid` package)
+const v7Sequence = (rnds: ArrayLike<number>): number =>
+  ((rnds[6] & 0x7f) << 24) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9];
+
 const v7Bytes = (
   rnds: ArrayLike<number>,
   msecs: number | undefined,
@@ -32,7 +36,7 @@ const v7Bytes = (
     msecs = Date.now();
   }
   if (seq === undefined) {
-    seq = ((rnds[6] * 0x7f) << 24) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9];
+    seq = v7Sequence(rnds);
   }
 
   const b = new Uint8Array(16);
@@ -97,7 +101,7 @@ export function v7<T extends UUIDBuffer>(
 
     if (now > _msecs) {
       // New millisecond: start from a random 31-bit sequence
-      _seq = (rnds[6] << 23) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9];
+      _seq = v7Sequence(rnds);
       _msecs = now;
     } else {
       // Same (or earlier) millisecond: increment, rolling into the timestamp

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- React Native: the `react-native` export condition now resolves `import` to the ES module build and `require()` to CommonJS, so Metro bundles ES modules while Jest (which uses `require` + `react-native`) keeps loading CommonJS. ([#54](https://github.com/eugenehp/react-native-uuid/issues/54), [#55](https://github.com/eugenehp/react-native-uuid/pull/55))
+- The CommonJS build no longer inlines TypeScript interop helpers (`__createBinding`, `__exportStar`, `__importDefault`). ([#54](https://github.com/eugenehp/react-native-uuid/issues/54))
+- `v7()` with `random` or `rng` but no `seq` derives the sequence the same way as `uuid@14`, so `v7({msecs, random})` returns the same UUID as the `uuid` package. Output for those calls changes. The default (no options) path now also starts each millisecond from a uniform 31-bit random sequence.
+
+### Performance
+
+- UUID strings are built with a single `String.fromCharCode` call instead of string concatenation. In Node.js this makes `v1()`, `v5()`, `stringify()` and the JS path of `v4()` (used on React Native) about 1.3-1.8x faster, and `v6()`/`v7()` about 1.1x faster.
+
 ## [3.0.0] - 2026-11-14
 
 See [Migrating from 2.x](README.md#migrating-from-2x).

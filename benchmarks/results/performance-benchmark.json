@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-15T00:56:00.172Z",
+  "generatedAt": "2026-12-22T06:02:12.402Z",
   "node": "v26.0.0",
   "machine": {
     "platform": "darwin",
@@ -11,63 +11,63 @@
   "results": [
     {
       "case": "v1()",
-      "opsPerSec": 4093611,
-      "uuidOpsPerSec": 599707,
-      "ratio": 6.83
+      "opsPerSec": 6332011,
+      "uuidOpsPerSec": 474047,
+      "ratio": 13.36
     },
     {
       "case": "v3(name, DNS)",
-      "opsPerSec": 948068,
-      "uuidOpsPerSec": 479856,
-      "ratio": 1.98
+      "opsPerSec": 781471,
+      "uuidOpsPerSec": 306513,
+      "ratio": 2.55
     },
     {
       "case": "v4()",
-      "opsPerSec": 10034032,
-      "uuidOpsPerSec": 7219793,
-      "ratio": 1.39
+      "opsPerSec": 9244227,
+      "uuidOpsPerSec": 9662244,
+      "ratio": 0.96
     },
     {
       "case": "v4({}) (JS path)",
-      "opsPerSec": 1941020,
-      "uuidOpsPerSec": 953805,
-      "ratio": 2.04
+      "opsPerSec": 3043179,
+      "uuidOpsPerSec": 692836,
+      "ratio": 4.39
     },
     {
       "case": "v5(name, DNS)",
-      "opsPerSec": 705070,
-      "uuidOpsPerSec": 540528,
-      "ratio": 1.3
+      "opsPerSec": 463942,
+      "uuidOpsPerSec": 250150,
+      "ratio": 1.85
     },
     {
       "case": "v6()",
-      "opsPerSec": 2028092,
-      "uuidOpsPerSec": 816994,
-      "ratio": 2.48
+      "opsPerSec": 1024093,
+      "uuidOpsPerSec": 338553,
+      "ratio": 3.02
     },
     {
       "case": "v7()",
-      "opsPerSec": 1699905,
-      "uuidOpsPerSec": 729792,
-      "ratio": 2.33
+      "opsPerSec": 1961423,
+      "uuidOpsPerSec": 513131,
+      "ratio": 3.82
     },
     {
       "case": "validate(sample)",
-      "opsPerSec": 16829173,
-      "uuidOpsPerSec": 18252062,
-      "ratio": 0.92
+      "opsPerSec": 15288719,
+      "uuidOpsPerSec": 18756228,
+      "ratio": 0.82
     },
     {
       "case": "parse(sample)",
-      "opsPerSec": 3355768,
-      "uuidOpsPerSec": 3333630,
-      "ratio": 1.01
+      "opsPerSec": 2492867,
+      "uuidOpsPerSec": 3033846,
+      "ratio": 0.82
     },
     {
       "case": "stringify(parse(sample))",
-      "opsPerSec": 1578673,
-      "uuidOpsPerSec": 1742130,
-      "ratio": 0.91
+      "opsPerSec": 1974617,
+      "uuidOpsPerSec": 1444331,
+      "ratio": 1.37
     }
   ]
 }

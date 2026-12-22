@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-15T00:46:38.165Z",
+  "generatedAt": "2026-12-22T06:02:17.484Z",
   "machine": {
     "platform": "darwin",
     "arch": "arm64",
@@ -24,17 +24,17 @@
     "crossBatchOverlap": 0,
     "monobit": {
       "totalBits": 12200000,
-      "ones": 6101818,
-      "pi": 0.5001490163934427,
-      "zScore": 1.0409837717826125
+      "ones": 6095498,
+      "pi": 0.4996309836065574,
+      "zScore": 2.5778377010810347
     },
     "runs": {
-      "runs": 6097749,
-      "expectedRuns": 6099999.458176394,
-      "zScore": 1.288608770516866
+      "runs": 6100123,
+      "expectedRuns": 6099996.677376394,
+      "zScore": 0.07233216622607744
     },
     "rngChiSquare": {
-      "value": 291.80592000000007,
+      "value": 282.12784000000005,
       "bins": 256,
       "expectedPerBin": 12500
     },
@@ -59,19 +59,19 @@
     },
     {
       "name": "Monobit z-score within bound",
-      "value": 1.041,
+      "value": 2.5778,
       "threshold": 4,
       "pass": true
     },
     {
       "name": "Runs z-score within bound",
-      "value": 1.2886,
+      "value": 0.0723,
       "threshold": 4,
       "pass": true
     },
     {
       "name": "RNG chi-square within bound",
-      "value": 291.8059,
+      "value": 282.1278,
       "threshold": 420,
       "pass": true
     },

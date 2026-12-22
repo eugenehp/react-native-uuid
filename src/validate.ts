@@ -1,4 +1,4 @@
-import REGEX from './regex.js';
+import {REGEX} from './regex.js';
 
 /**
  * Check whether `uuid` is a valid RFC 9562 (formerly RFC 4122) UUID string:

@@ -10,8 +10,18 @@
   "exports": {
     ".": {
       "react-native": {
-        "types": "./dist/esm/index.native.d.ts",
-        "default": "./dist/esm/index.native.js"
+        "import": {
+          "types": "./dist/esm/index.native.d.ts",
+          "default": "./dist/esm/index.native.js"
+        },
+        "require": {
+          "types": "./dist/cjs/index.native.d.ts",
+          "default": "./dist/cjs/index.native.js"
+        },
+        "default": {
+          "types": "./dist/cjs/index.native.d.ts",
+          "default": "./dist/cjs/index.native.js"
+        }
       },
       "import": {
         "types": "./dist/esm/index.d.ts",
@@ -56,7 +66,7 @@
     "prettier:write": "prettier --write .",
     "prettier:check": "prettier --check .",
     "lint": "tsc --noEmit && eslint .",
-    "check:package": "npm run build && publint --strict && attw --pack .",
+    "check:package": "npm run build && node scripts/check-dist.js && publint --strict && attw --pack .",
     "size": "size-limit"
   },
   "repository": {

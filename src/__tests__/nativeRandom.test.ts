@@ -75,4 +75,13 @@ describe('nativeRandom', () => {
     }
     expect(() => base64ToBytes('!!!!')).toThrow(TypeError);
   });
+
+  it('should export the same API as the default entry', () => {
+    const native = load({});
+    const index = require('../index') as typeof import('../index');
+    expect(Object.keys(native).sort()).toEqual(Object.keys(index).sort());
+    for (const key of Object.keys(index) as (keyof typeof index)[]) {
+      expect(native[key]).toBe(index[key]);
+    }
+  });
 });

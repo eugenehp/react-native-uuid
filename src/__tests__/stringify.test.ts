@@ -1,3 +1,4 @@
+import {randomBytes} from 'crypto';
 import {stringify} from '../stringify';
 
 describe('stringify', () => {
@@ -159,5 +160,29 @@ describe('stringify', () => {
     expect(() => stringify(new Uint8Array(16).fill(0x11))).toThrow(
       'Stringified UUID is invalid',
     );
+  });
+
+  it('should throw for byte values that are not integers 0-255', () => {
+    const valid = [
+      0x55, 0x0e, 0x84, 0x00, 0xe2, 0x9b, 0x41, 0xd4, 0xa7, 0x16, 0x44, 0x66,
+      0x55, 0x44, 0x00, 0x00,
+    ];
+    for (const bad of [256, -1, 1.5, NaN]) {
+      const bytes = [...valid];
+      bytes[15] = bad;
+      expect(() => stringify(bytes)).toThrow('Stringified UUID is invalid');
+    }
+  });
+
+  it('should match a reference hex encoding for random bytes', () => {
+    for (let n = 0; n < 200; n++) {
+      const bytes = randomBytes(16);
+      bytes[6] = 0x40 + (bytes[6] % 0x10); // version 4
+      bytes[8] = 0x80 + (bytes[8] % 0x40); // RFC variant
+      const hex = bytes.toString('hex');
+      expect(stringify(bytes)).toBe(
+        `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`,
+      );
+    }
   });
 });

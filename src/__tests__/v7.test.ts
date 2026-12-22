@@ -21,10 +21,10 @@ describe('v7', () => {
     expect(parseInt(uuid.replace(/-/g, '').slice(0, 12), 16)).toBe(msecs);
   });
 
-  // Reference values from the uuid npm package
+  // Reference values from the uuid npm package (v14)
   it.each([
     [0, 0, '00000000-0000-7000-8000-03e1671c5836'],
-    [1645557742000, undefined, '017f22e2-79b0-7bfe-a9c6-d3e1671c5836'],
+    [1645557742000, undefined, '017f22e2-79b0-741e-a9c6-d3e1671c5836'],
     [1645557742000, 0xffffffff, '017f22e2-79b0-7fff-bfff-ffe1671c5836'],
   ])(
     'should match the reference for msecs=%d seq=%s',

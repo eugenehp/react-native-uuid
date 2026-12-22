@@ -1,6 +1,6 @@
 # Security Benchmark
 
-Generated: 2026-11-15T00:46:38.165Z
+Generated: 2026-12-22T06:02:17.484Z
 Node: v26.0.0
 Platform: darwin/arm64
 Overall: PASS
@@ -9,9 +9,9 @@ Overall: PASS
 | --- | ---: | ---: | --- |
 | No v4 collisions in sample | 0 | 0 | PASS |
 | No cross-batch overlap | 0 | 0 | PASS |
-| Monobit z-score within bound | 1.041 | 4 | PASS |
-| Runs z-score within bound | 1.2886 | 4 | PASS |
-| RNG chi-square within bound | 291.8059 | 420 | PASS |
+| Monobit z-score within bound | 2.5778 | 4 | PASS |
+| Runs z-score within bound | 0.0723 | 4 | PASS |
+| RNG chi-square within bound | 282.1278 | 420 | PASS |
 | Malformed input crash count | 0 | 0 | PASS |
 
 Notes:
