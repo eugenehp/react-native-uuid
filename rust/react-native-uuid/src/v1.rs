@@ -1,140 +1,144 @@
 use std::sync::Mutex;
 
-use crate::{Error, Uuid};
+use crate::Uuid;
 
 /// Options for [`v1_with`](crate::v1_with) and [`v6_with`](crate::v6_with).
-/// Unset fields use the generator's state or fresh random values, like the
-/// options object of `v1()` in the JS package.
+///
+/// Calls with options are stateless: they don't use or change the sequence of
+/// [`v1`](crate::v1)/[`v6`](crate::v6)/[`v1_at`]/[`v6_at`], like `v1(options)`
+/// in the JS and `uuid` packages.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct V1Options {
-    /// 6-byte node ID. Defaults to a random value with the multicast bit set.
+    /// 6-byte node ID. Defaults to `random[10..16]` with the multicast bit set.
     pub node: Option<[u8; 6]>,
-    /// 14-bit clock sequence. Defaults to a random value.
+    /// 14-bit clock sequence. Defaults to `random[8..10]`.
     pub clockseq: Option<u16>,
     /// Milliseconds since the Unix epoch. Defaults to the current time.
     pub msecs: Option<u64>,
-    /// Extra 100-nanosecond units (0-9999) added to `msecs`.
+    /// Extra 100-nanosecond units added to `msecs`. Defaults to 0.
     pub nsecs: Option<u32>,
-    /// 16 random bytes that seed `node` and `clockseq` when they're needed.
+    /// 16 random bytes for a default `node` and `clockseq`. Defaults to OS
+    /// randomness (with the `rng` feature).
     pub random: Option<[u8; 16]>,
 }
 
+// Sequence for calls without options (same algorithm as the `uuid` package):
+// within one millisecond nsecs counts up; after 10,000 UUIDs in a millisecond,
+// or if the clock goes back, a new random node ID is picked.
 struct State {
+    msecs: Option<u64>,
+    nsecs: u32,
     node: Option<[u8; 6]>,
-    clockseq: Option<u16>,
-    last_msecs: u64,
-    last_nsecs: u32,
+    clockseq: u16,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
+    msecs: None,
+    nsecs: 0,
     node: None,
-    clockseq: None,
-    last_msecs: 0,
-    last_nsecs: 0,
+    clockseq: 0,
 });
+
+fn random_node(random: &[u8; 16]) -> [u8; 6] {
+    let mut node = [0u8; 6];
+    node.copy_from_slice(&random[10..16]);
+    node[0] |= 0x01; // multicast bit: not a real MAC address
+    node
+}
+
+fn random_clockseq(random: &[u8; 16]) -> u16 {
+    (((random[8] as u16) << 8) | random[9] as u16) & 0x3fff
+}
 
 // Milliseconds between the Gregorian epoch (1582-10-15) and the Unix epoch
 const GREGORIAN_OFFSET_MS: u64 = 12_219_292_800_000;
 
-/// Port of `v1Bytes` from the JS package. `random_node` (used by v6) makes
-/// node and clockseq random per call instead of per process.
-pub(crate) fn v1_bytes(
-    opts: &V1Options,
-    random_node: bool,
-    now: impl FnOnce() -> u64,
-    random: impl FnOnce() -> Result<[u8; 16], Error>,
-) -> Result<[u8; 16], Error> {
-    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+/// v1 UUID bytes from all fields.
+fn v1_bytes(msecs: u64, nsecs: u32, clockseq: u16, node: [u8; 6]) -> [u8; 16] {
+    // 60-bit count of 100ns intervals since the Gregorian epoch
+    let ts = (msecs + GREGORIAN_OFFSET_MS) * 10_000 + nsecs as u64;
+    let tl = ts as u32;
+    let tmh = ((ts >> 32) & 0xfff_ffff) as u32;
 
-    let mut node = opts.node.or(if random_node { None } else { state.node });
-    let mut clockseq = opts
-        .clockseq
-        .or(if random_node { None } else { state.clockseq });
-
-    // node and clockseq are seeded lazily, only when needed
-    if node.is_none() || clockseq.is_none() {
-        let seed = match opts.random {
-            Some(r) => r,
-            None => random()?,
-        };
-        if node.is_none() {
-            // 47 random bits + multicast bit
-            let n = [seed[0] | 0x01, seed[1], seed[2], seed[3], seed[4], seed[5]];
-            if !random_node {
-                state.node = Some(n);
-            }
-            node = Some(n);
-        }
-        if clockseq.is_none() {
-            let cs = (((seed[6] as u16) << 8) | seed[7] as u16) & 0x3fff;
-            if !random_node {
-                state.clockseq = Some(cs);
-            }
-            clockseq = Some(cs);
-        }
-    }
-    let node = node.expect("seeded above");
-    let mut clockseq = clockseq.expect("seeded above") & 0x3fff;
-
-    let msecs = opts.msecs.unwrap_or_else(now);
-    let mut nsecs = opts.nsecs.unwrap_or(state.last_nsecs + 1);
-
-    // Time since the last UUID, in 100ns units. Negative means the clock went back
-    let dt = (msecs as i128 - state.last_msecs as i128) * 10_000
-        + (nsecs as i128 - state.last_nsecs as i128);
-
-    if dt < 0 && opts.clockseq.is_none() {
-        clockseq = (clockseq + 1) & 0x3fff;
-    }
-    if (dt < 0 || msecs > state.last_msecs) && opts.nsecs.is_none() {
-        nsecs = 0;
-    }
-    if nsecs >= 10_000 {
-        return Err(Error::TooManyUuids);
-    }
-
-    state.last_msecs = msecs;
-    state.last_nsecs = nsecs;
-    if !random_node {
-        state.clockseq = Some(clockseq);
-    }
-    drop(state);
-
-    let msecs = msecs + GREGORIAN_OFFSET_MS;
     let mut b = [0u8; 16];
-
-    // time_low: low 32 bits of the 100ns timestamp
-    let tl = ((msecs & 0xfff_ffff) * 10_000 + nsecs as u64) % 0x1_0000_0000;
-    b[0..4].copy_from_slice(&(tl as u32).to_be_bytes());
-
-    // time_mid and time_high. Computed in f64 exactly like the JS package so
-    // the result is bit-identical, including rounding at tie boundaries
-    let tmh = (((msecs as f64 / 4_294_967_296.0) * 10_000.0) as i64 & 0xfff_ffff) as u32;
+    b[0..4].copy_from_slice(&tl.to_be_bytes());
     b[4] = (tmh >> 8) as u8;
     b[5] = tmh as u8;
     b[6] = ((tmh >> 24) & 0x0f) as u8 | 0x10;
     b[7] = (tmh >> 16) as u8;
-
-    // clock_seq with the RFC variant
     b[8] = (clockseq >> 8) as u8 | 0x80;
     b[9] = clockseq as u8;
-
     b[10..16].copy_from_slice(&node);
-    Ok(b)
+    b
 }
 
-pub(crate) fn v1_uuid(
+/// v1 bytes from options. `random` is only called when a default is needed.
+pub(crate) fn v1_with_options(
     opts: &V1Options,
     now: impl FnOnce() -> u64,
-    random: impl FnOnce() -> Result<[u8; 16], Error>,
-) -> Result<Uuid, Error> {
-    v1_bytes(opts, false, now, random).map(Uuid::from_bytes)
+    random: impl FnOnce() -> Result<[u8; 16], crate::Error>,
+) -> Result<[u8; 16], crate::Error> {
+    let needs_random = opts.node.is_none() || opts.clockseq.is_none();
+    let rnds = match (opts.random, needs_random) {
+        (Some(r), _) => r,
+        (None, true) => random()?,
+        (None, false) => [0; 16],
+    };
+    Ok(v1_bytes(
+        opts.msecs.unwrap_or_else(now),
+        opts.nsecs.unwrap_or(0),
+        opts.clockseq.unwrap_or_else(|| random_clockseq(&rnds)),
+        opts.node.unwrap_or_else(|| random_node(&rnds)),
+    ))
 }
 
-pub(crate) fn v6_uuid(
-    opts: &V1Options,
-    now: impl FnOnce() -> u64,
-    random: impl FnOnce() -> Result<[u8; 16], Error>,
-) -> Result<Uuid, Error> {
-    v1_bytes(opts, true, now, random).map(|b| Uuid::from_bytes(b).to_v6())
+/// Next v1 bytes in the process-wide sequence. `for_v6` gives each UUID a
+/// random node and clock sequence from `random`.
+fn v1_sequence(now: u64, random: &[u8; 16], for_v6: bool) -> [u8; 16] {
+    let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    match s.msecs {
+        Some(last) if now == last => {
+            s.nsecs += 1;
+            if s.nsecs >= 10_000 {
+                s.node = None;
+                s.nsecs = 0;
+            }
+        }
+        Some(last) if now < last => s.node = None, // clock went back
+        _ => s.nsecs = 0,
+    }
+    let node = match s.node {
+        Some(node) => node,
+        None => {
+            let node = random_node(random);
+            s.node = Some(node);
+            s.clockseq = random_clockseq(random);
+            node
+        }
+    };
+    s.msecs = Some(now);
+    let (nsecs, clockseq) = (s.nsecs, s.clockseq);
+    drop(s);
+
+    if for_v6 {
+        v1_bytes(now, nsecs, random_clockseq(random), random_node(random))
+    } else {
+        v1_bytes(now, nsecs, clockseq, node)
+    }
+}
+
+/// Generate the next version 1 UUID of the process-wide sequence for time
+/// `now` (Unix milliseconds), using `random` when a new node ID is needed.
+///
+/// Like [`v1`](crate::v1) with your own clock and random source. UUIDs are
+/// unique within the process: up to 10,000 per millisecond share a node ID,
+/// then (or when the clock goes back) a new node ID comes from `random`.
+pub fn v1_at(now: u64, random: &[u8; 16]) -> Uuid {
+    Uuid::from_bytes(v1_sequence(now, random, false))
+}
+
+/// Generate the next version 6 UUID of the process-wide sequence (shared
+/// with [`v1_at`]) for time `now`. Node and clock sequence come from `random`.
+pub fn v6_at(now: u64, random: &[u8; 16]) -> Uuid {
+    Uuid::from_bytes(v1_sequence(now, random, true)).to_v6()
 }

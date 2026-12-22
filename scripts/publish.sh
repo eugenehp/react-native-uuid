@@ -219,9 +219,11 @@ if [ "$DO_CRATE$DO_NPM_RUST" != 00 ]; then
   cargo test --manifest-path "$RUST/Cargo.toml" --workspace
 
   step "Checking the Rust crate matches the JS package"
-  node rust/scripts/gen-js-vectors.js
-  git diff --exit-code rust/react-native-uuid/tests/js_vectors.rs ||
-    fail "test vectors are out of date; commit the regenerated rust/react-native-uuid/tests/js_vectors.rs"
+  fresh="$(mktemp)"
+  node rust/scripts/gen-js-vectors.js "$fresh"
+  cmp -s "$fresh" rust/react-native-uuid/tests/js_vectors.rs ||
+    fail "test vectors are out of date: run node rust/scripts/gen-js-vectors.js and commit the result"
+  rm -f "$fresh"
 fi
 
 if [ "$DO_NPM_RUST" = 1 ]; then

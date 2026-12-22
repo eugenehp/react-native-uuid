@@ -103,7 +103,8 @@ unsafe fn parse(ptr: *const u8, len: usize) -> Result<Uuid, Error> {
 /// `out` must be null or valid for 36 bytes of writes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rnuuid_v1(out: *mut u8) -> i32 {
-    unsafe { emit(react_native_uuid::v1(), out) }
+    let result = random().map(|r| react_native_uuid::v1_at(now_ms(), &r));
+    unsafe { emit(result, out) }
 }
 
 /// # Safety
@@ -118,12 +119,7 @@ pub unsafe extern "C" fn rnuuid_v4(out: *mut u8) -> i32 {
 /// `out` must be null or valid for 36 bytes of writes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rnuuid_v6(out: *mut u8) -> i32 {
-    let result = random().and_then(|r| {
-        react_native_uuid::v6_with(&react_native_uuid::V1Options {
-            random: Some(r),
-            ..Default::default()
-        })
-    });
+    let result = random().map(|r| react_native_uuid::v6_at(now_ms(), &r));
     unsafe { emit(result, out) }
 }
 
@@ -134,12 +130,16 @@ pub unsafe extern "C" fn rnuuid_v7(out: *mut u8) -> i32 {
     unsafe { emit(v7(), out) }
 }
 
-fn v7() -> Result<Uuid, Error> {
-    let now = std::time::SystemTime::now()
+/// Milliseconds since the Unix epoch.
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
-        .unwrap_or(0);
-    random().map(|r| react_native_uuid::v7_at(now, &r))
+        .unwrap_or(0)
+}
+
+fn v7() -> Result<Uuid, Error> {
+    random().map(|r| react_native_uuid::v7_at(now_ms(), &r))
 }
 
 /// # Safety

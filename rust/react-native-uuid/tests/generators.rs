@@ -41,16 +41,6 @@ fn v1_and_v6_are_valid() {
 }
 
 #[test]
-fn v1_rejects_more_than_10k_per_millisecond() {
-    let opts = V1Options {
-        msecs: Some(1),
-        nsecs: Some(10_000),
-        ..V1Options::default()
-    };
-    assert_eq!(v1_with(&opts), Err(Error::TooManyUuids));
-}
-
-#[test]
 fn v1_with_random_seeds_node() {
     let opts = V1Options {
         node: None,

@@ -1,5 +1,5 @@
 import {unsafeStringify} from './stringify.js';
-import {v1Bytes, V1Options} from './v1.js';
+import {v1Generate, V1Options} from './v1.js';
 import {v1ToV6Bytes} from './v1ToV6.js';
 import {UUIDBuffer, writeBytes} from './utils.js';
 
@@ -31,6 +31,6 @@ export function v6<T extends UUIDBuffer>(
   buf?: T,
   offset?: number,
 ): string | T {
-  const bytes = v1ToV6Bytes(v1Bytes(options || {}, new Uint8Array(16), true));
+  const bytes = v1ToV6Bytes(v1Generate(options, true));
   return buf ? writeBytes(bytes, buf, offset) : unsafeStringify(bytes);
 }

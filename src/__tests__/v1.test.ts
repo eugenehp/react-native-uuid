@@ -1,4 +1,5 @@
 import {v1} from '../v1';
+import {v6} from '../v6';
 import {validate} from '../validate';
 import {version} from '../version';
 
@@ -52,9 +53,24 @@ describe('v1', () => {
       const node = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06];
       const random = [
         0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c,
+        0x0d, 0x0e, 0x0f, 0x10,
       ];
       const uuid = v1({node, random});
       expect(validate(uuid)).toBe(true);
+    });
+
+    it('should take clockseq and node from random bytes 8-15', () => {
+      const random = Array.from({length: 16}, (_, i) => i * 16);
+      // clockseq = 0x8090 & 0x3fff, node = a0 (| multicast bit) b0 c0 d0 e0 f0
+      expect(v1({msecs: 0, random})).toBe(
+        '13814000-1dd2-11b2-8090-a1b0c0d0e0f0',
+      );
+    });
+
+    it('should throw if fewer than 16 random bytes are given', () => {
+      expect(() => v1({random: [1, 2, 3]})).toThrow(
+        'Random bytes length must be >= 16',
+      );
     });
 
     it('should use provided timestamp values', () => {
@@ -203,9 +219,48 @@ describe('v1', () => {
     });
   });
 
-  it('should throw when nsecs exceeds the per-millisecond limit', () => {
-    expect(() => v1({msecs: 1, nsecs: 10000})).toThrow(
-      "Can't create more than 10M uuids/sec",
-    );
+  describe('Sequence without options', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('should not be changed by calls with options', () => {
+      // Calls with options in the past used to reset the shared state, so the
+      // next v1() in the same millisecond repeated the previous UUID
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1700000000000);
+      const a = v1();
+      v1({msecs: 1645557742000});
+      v6({msecs: 1645557742000});
+      const b = v1();
+      expect(b).not.toBe(a);
+      now.mockRestore();
+    });
+
+    it('should stay unique past 10,000 UUIDs in one millisecond', () => {
+      jest.spyOn(Date, 'now').mockReturnValue(1700000000001);
+      const ids = Array.from({length: 25000}, () => v1());
+      expect(new Set(ids).size).toBe(25000);
+      // A new node ID is picked after each 10,000
+      expect(new Set(ids.map(id => id.slice(24))).size).toBeGreaterThan(1);
+    });
+
+    it('should pick a new node ID when the clock goes back', () => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1700000000010);
+      const a = v1();
+      now.mockReturnValue(1700000000005);
+      const b = v1();
+      expect(b.slice(24)).not.toBe(a.slice(24));
+    });
+
+    it('should keep the node ID within the sequence', () => {
+      const a = v1();
+      const b = v1();
+      expect(b.slice(24)).toBe(a.slice(24));
+      expect(b).not.toBe(a);
+    });
+  });
+
+  it('should not limit nsecs given in options', () => {
+    expect(validate(v1({msecs: 1, nsecs: 10000}))).toBe(true);
   });
 });

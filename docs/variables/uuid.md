@@ -160,8 +160,10 @@ Index in `buf` to start reading from.
 
 Generate a time-based (version 1) UUID.
 
-Node ID and clock sequence are random per process unless given in `options`.
-Up to 10,000 UUIDs can be generated per millisecond.
+Without options, UUIDs from this process are unique: node ID and clock
+sequence are random per process, and a new random node ID is picked after
+10,000 UUIDs in one millisecond or when the clock goes back. Calls with
+options don't affect that sequence.
 
 ##### Parameters
 
@@ -199,8 +201,10 @@ https://github.com/uuidjs/uuid for API details
 
 Generate a time-based (version 1) UUID.
 
-Node ID and clock sequence are random per process unless given in `options`.
-Up to 10,000 UUIDs can be generated per millisecond.
+Without options, UUIDs from this process are unique: node ID and clock
+sequence are random per process, and a new random node ID is picked after
+10,000 UUIDs in one millisecond or when the clock goes back. Calls with
+options don't affect that sequence.
 
 ##### Type Parameters
 

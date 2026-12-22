@@ -28,16 +28,16 @@ assert_eq!(parsed, named);
 
 | Function                                                        | Description                                                                                                                             |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `v1()`, `v1_with(&V1Options)`                                   | Time-based. Random node and clock sequence per process.                                                                                 |
+| `v1()`, `v1_at(msecs, &random)`, `v1_with(&V1Options)`          | Time-based. Random node and clock sequence per process.                                                                                 |
 | `v3(&ns, name)`, `v5(&ns, name)`                                | Name-based (MD5 / SHA-1).                                                                                                               |
 | `v4()`, `v4_from_random(bytes)`                                 | Random.                                                                                                                                 |
-| `v6()`, `v6_with(&V1Options)`                                   | Time-based, sortable. Random node per UUID.                                                                                             |
+| `v6()`, `v6_at(msecs, &random)`, `v6_with(&V1Options)`          | Time-based, sortable. Random node per UUID.                                                                                             |
 | `v7()`, `v7_at(msecs, &random)`, `v7_with(msecs, seq, &random)` | Unix-time-based, sortable. `v7()` and `v7_at` are strictly increasing within the process.                                               |
 | `validate(&str)`, `version(&str)`                               | Check a UUID string. Accepts versions 1-8, nil and max, any case.                                                                       |
 | `v1_to_v6`, `v6_to_v1`                                          | Convert between v1 and v6 layouts.                                                                                                      |
 | `Uuid`                                                          | `parse_str`, `FromStr`, `Display` (lowercase hyphenated), `from_bytes`, `as_bytes`, `version`, `is_valid`, `NIL`, `MAX`, `NAMESPACE_*`. |
 
-`v1()` and `v6()` return `Err(Error::TooManyUuids)` above 10,000 UUIDs per millisecond, like the JS package.
+`v1()`, `v6()`, `v1_at` and `v6_at` share one process-wide sequence that never repeats: after 10,000 UUIDs in a millisecond, or if the clock goes back, a new random node ID is picked. Calls with options (`v1_with`, `v6_with`) are stateless and don't affect it. This matches the `uuid` npm package.
 
 ## Features
 

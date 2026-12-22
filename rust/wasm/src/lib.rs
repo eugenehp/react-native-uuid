@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use react_native_uuid::{Error, Uuid, V1Options};
+use react_native_uuid::{Error, Uuid};
 use wasm_bindgen::prelude::*;
 
 // crypto.getRandomValues is a call out to JS; fetching 4 KB at a time
@@ -53,19 +53,10 @@ fn v7_uuid() -> Result<Uuid, JsError> {
     Ok(react_native_uuid::v7_at(now(), &random()?))
 }
 
-fn now_options() -> V1Options {
-    V1Options {
-        msecs: Some(now()),
-        ..V1Options::default()
-    }
-}
-
-/// Time-based (version 1) UUID.
+/// Time-based (version 1) UUID, unique within this module instance.
 #[wasm_bindgen]
 pub fn v1() -> Result<String, JsError> {
-    react_native_uuid::v1_with(&now_options())
-        .map(|u| u.to_string())
-        .map_err(js_error)
+    Ok(react_native_uuid::v1_at(now(), &random()?).to_string())
 }
 
 /// Random (version 4) UUID.
@@ -74,16 +65,10 @@ pub fn v4() -> Result<String, JsError> {
     Ok(react_native_uuid::v4_from_random(random()?).to_string())
 }
 
-/// Reordered time-based (version 6) UUID.
+/// Reordered time-based (version 6) UUID, sharing the v1 sequence.
 #[wasm_bindgen]
 pub fn v6() -> Result<String, JsError> {
-    let options = V1Options {
-        random: Some(random()?),
-        ..now_options()
-    };
-    react_native_uuid::v6_with(&options)
-        .map(|u| u.to_string())
-        .map_err(js_error)
+    Ok(react_native_uuid::v6_at(now(), &random()?).to_string())
 }
 
 /// Unix-time-based (version 7) UUID, monotonic within this module instance.

@@ -46,6 +46,21 @@ fn v1_v6_match_js() {
 }
 
 #[test]
+fn v1_v6_partial_options_match_js() {
+    for (random, msecs, nsecs, clockseq, v1_expected, v6_expected) in V1_V6_RANDOM {
+        let opts = V1Options {
+            node: None,
+            clockseq: *clockseq,
+            msecs: Some(*msecs),
+            nsecs: *nsecs,
+            random: Some(*random),
+        };
+        assert_eq!(v1_with(&opts).unwrap().to_string(), *v1_expected);
+        assert_eq!(v6_with(&opts).unwrap().to_string(), *v6_expected);
+    }
+}
+
+#[test]
 fn validate_and_version_match_js() {
     for (s, expected) in VALIDATE {
         assert_eq!(validate(s), expected.is_some(), "{s:?}");

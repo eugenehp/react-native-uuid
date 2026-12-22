@@ -85,6 +85,16 @@ test('batches', () => {
   assert.throws(() => rust.v4Batch(1.5), RangeError);
 });
 
+test('v1 never repeats, even with calls with options in between', () => {
+  const ids = new Set();
+  for (let i = 0; i < 20000; i++) {
+    ids.add(rust.v1());
+    rust.v6({msecs: 1645557742000});
+    rust.v1({msecs: 1645557742000});
+  }
+  assert.equal(ids.size, 20000);
+});
+
 test('v7 is strictly increasing across single calls', () => {
   const ids = Array.from({length: 5000}, () => rust.v7());
   assert.deepEqual([...ids].sort(), ids);

@@ -6,6 +6,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const js = require('../../dist/cjs/index.js');
+// Every vector is also checked against the uuid package (uuid@14+)
+const uuid = require('uuid');
+
+const same = (label, ours, theirs) => {
+  const a = String(ours);
+  const b = typeof theirs === 'string' ? theirs : String(theirs);
+  if (a !== b) {
+    throw new Error(`${label}: react-native-uuid ${a} != uuid ${b}`);
+  }
+  return a;
+};
 
 // Deterministic pseudo-random bytes (seeded SHA-256 chain)
 let seed = Buffer.from('react-native-uuid vectors');
@@ -21,7 +32,12 @@ const str = s => JSON.stringify(s);
 const v4 = [];
 for (let i = 0; i < 50; i++) {
   const r = bytes(16);
-  v4.push(`(${arr(r)}, ${str(js.v4({random: r}))})`);
+  const id = same(
+    'v4',
+    js.v4({random: r}),
+    uuid.v4({random: Uint8Array.from(r)}),
+  );
+  v4.push(`(${arr(r)}, ${str(id)})`);
 }
 
 // v3 / v5: strings (UTF-8) and namespaces
@@ -45,9 +61,9 @@ const namespaces = [
 const v35 = [];
 for (const ns of namespaces) {
   for (const name of names) {
-    v35.push(
-      `(${str(ns)}, ${str(name)}, ${str(js.v3(name, ns))}, ${str(js.v5(name, ns))})`,
-    );
+    const a = same('v3', js.v3(name, ns), uuid.v3(name, ns));
+    const b = same('v5', js.v5(name, ns), uuid.v5(name, ns));
+    v35.push(`(${str(ns)}, ${str(name)}, ${str(a)}, ${str(b)})`);
   }
 }
 
@@ -63,14 +79,19 @@ for (const msecs of v7msecs) {
     Number(BigInt('0x' + Buffer.from(bytes(4)).toString('hex'))),
   ]) {
     const r = bytes(16);
+    const id = same(
+      'v7',
+      js.v7({msecs, seq, random: r}),
+      uuid.v7({msecs, seq, random: Uint8Array.from(r)}),
+    );
     v7.push(
-      `(${msecs}, ${seq === undefined ? 'None' : `Some(${seq})`}, ${arr(r)}, ${str(js.v7({msecs, seq, random: r}))})`,
+      `(${msecs}, ${seq === undefined ? 'None' : `Some(${seq})`}, ${arr(r)}, ${str(id)})`,
     );
   }
 }
 
 // v1 / v6 with every option set (deterministic). Many timestamps to cover the
-// float rounding in time_mid/time_high
+// carry into time_mid/time_high
 const v16 = [];
 const v1msecs = [0, 1, 1645557742000, 2 ** 48 - 1];
 for (let i = 0; i < 300; i++)
@@ -84,8 +105,39 @@ for (const msecs of v1msecs) {
   const clockseq = (bytes(1)[0] * 256 + bytes(1)[0]) % 0x4000;
   const nsecs = (bytes(2)[0] * 39) % 10000;
   const opts = {node, clockseq, msecs, nsecs};
+  const a = same(
+    'v1',
+    js.v1(opts),
+    uuid.v1({...opts, node: Uint8Array.from(node)}),
+  );
+  const b = same(
+    'v6',
+    js.v6(opts),
+    uuid.v6({...opts, node: Uint8Array.from(node)}),
+  );
   v16.push(
-    `(${arr(node)}, ${clockseq}, ${msecs}, ${nsecs}, ${str(js.v1(opts))}, ${str(js.v6(opts))})`,
+    `(${arr(node)}, ${clockseq}, ${msecs}, ${nsecs}, ${str(a)}, ${str(b)})`,
+  );
+}
+
+// v1 / v6 with only some options: node and clockseq default to random bytes
+// 10-15 and 8-9, nsecs to 0
+const v16r = [];
+for (let i = 0; i < 80; i++) {
+  const random = bytes(16);
+  const msecs = Number(
+    BigInt('0x' + Buffer.from(bytes(6)).toString('hex')) % 4102444800000n,
+  );
+  const nsecs = i % 3 === 0 ? undefined : (bytes(2)[0] * 39) % 10000;
+  const clockseq =
+    i % 4 === 0 ? (bytes(1)[0] * 256 + bytes(1)[0]) % 0x4000 : undefined;
+  const opts = {random, msecs, nsecs, clockseq};
+  const theirs = {...opts, random: Uint8Array.from(random)};
+  const a = same('v1 partial', js.v1(opts), uuid.v1(theirs));
+  const b = same('v6 partial', js.v6(opts), uuid.v6(theirs));
+  const opt = v => (v === undefined ? 'None' : `Some(${v})`);
+  v16r.push(
+    `(${arr(random)}, ${msecs}, ${opt(nsecs)}, ${opt(clockseq)}, ${str(a)}, ${str(b)})`,
   );
 }
 
@@ -125,11 +177,16 @@ pub const V7: &[(u64, Option<u32>, [u8; 16], &str)] = &[\n    ${v7.join(',\n    
 
 pub const V1_V6: &[([u8; 6], u16, u64, u32, &str, &str)] = &[\n    ${v16.join(',\n    ')},\n];
 
+pub const V1_V6_RANDOM: &[([u8; 16], u64, Option<u32>, Option<u16>, &str, &str)] = &[\n    ${v16r.join(',\n    ')},\n];
+
 pub const VALIDATE: &[(&str, Option<u8>)] = &[\n    ${validate.join(',\n    ')},\n];
 `;
-const file = path.join(__dirname, '../react-native-uuid/tests/js_vectors.rs');
+// Optional output path (scripts/publish.sh compares a fresh copy)
+const file =
+  process.argv[2] ||
+  path.join(__dirname, '../react-native-uuid/tests/js_vectors.rs');
 fs.writeFileSync(file, out);
 execFileSync('rustfmt', ['--edition', '2024', file]);
 console.log(
-  `v4 ${v4.length}, v3/v5 ${v35.length}, v7 ${v7.length}, v1/v6 ${v16.length}, validate ${validate.length}`,
+  `v4 ${v4.length}, v3/v5 ${v35.length}, v7 ${v7.length}, v1/v6 ${v16.length}, v1/v6 partial ${v16r.length}, validate ${validate.length}`,
 );

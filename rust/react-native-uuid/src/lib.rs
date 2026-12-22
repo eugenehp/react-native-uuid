@@ -34,7 +34,7 @@ mod v7;
 use core::fmt;
 
 pub use crate::uuid::Uuid;
-pub use crate::v1::V1Options;
+pub use crate::v1::{V1Options, v1_at, v6_at};
 pub use crate::v7::{v7_at, v7_with};
 
 /// Errors from parsing and generating UUIDs.
@@ -43,7 +43,9 @@ pub use crate::v7::{v7_at, v7_with};
 pub enum Error {
     /// The string is not a valid UUID (see [`validate`]).
     InvalidUuid,
-    /// More than 10,000 v1/v6 UUIDs were requested in one millisecond.
+    /// No longer returned: since 3.1.1, [`v1`] and [`v6`] pick a new node ID
+    /// instead of failing above 10,000 UUIDs per millisecond. Kept so existing
+    /// matches still compile.
     TooManyUuids,
     /// No random source: the OS failed, or the `rng` feature is disabled and
     /// no random bytes were supplied.
@@ -144,30 +146,35 @@ pub fn v5(namespace: &Uuid, name: impl AsRef<[u8]>) -> Uuid {
 
 // ---- v1 / v6 ----
 
-/// Generate a time-based (version 1) UUID with a random per-process node ID
-/// and clock sequence. Up to 10,000 per millisecond.
+/// Generate a time-based (version 1) UUID.
+///
+/// UUIDs from this process are unique: the node ID and clock sequence are
+/// random per process, and a new random node ID is picked after 10,000 UUIDs
+/// in one millisecond or when the clock goes back. Errors only if the OS
+/// random source fails.
 #[cfg(feature = "rng")]
 pub fn v1() -> Result<Uuid, Error> {
-    v1_with(&V1Options::default())
+    Ok(v1_at(now_ms(), &random_bytes()?))
 }
 
-/// Generate a version 1 UUID with options. Unset fields come from the
-/// process-wide state, the system clock, and [`V1Options::random`] (or the
-/// OS when the `rng` feature is on).
+/// Generate a version 1 UUID from options, without touching the sequence of
+/// [`v1`]. Unset fields: the system clock, `nsecs` 0, and node and clock
+/// sequence from [`V1Options::random`] (or the OS with the `rng` feature).
 pub fn v1_with(options: &V1Options) -> Result<Uuid, Error> {
-    v1::v1_uuid(options, now_ms, random_bytes)
+    v1::v1_with_options(options, now_ms, random_bytes).map(Uuid::from_bytes)
 }
 
 /// Generate a reordered time-based (version 6) UUID. Sorts by creation time;
-/// node and clock sequence are random for every UUID.
+/// shares the sequence of [`v1`], with a random node and clock sequence for
+/// every UUID.
 #[cfg(feature = "rng")]
 pub fn v6() -> Result<Uuid, Error> {
-    v6_with(&V1Options::default())
+    Ok(v6_at(now_ms(), &random_bytes()?))
 }
 
-/// Generate a version 6 UUID with options (see [`V1Options`]).
+/// Generate a version 6 UUID from options (see [`v1_with`]).
 pub fn v6_with(options: &V1Options) -> Result<Uuid, Error> {
-    v1::v6_uuid(options, now_ms, random_bytes)
+    v1_with(options).map(|u| u.to_v6())
 }
 
 // ---- v7 ----

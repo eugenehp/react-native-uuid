@@ -8,7 +8,7 @@
 
 > **stringify**(`arr`, `offset?`): `string`
 
-Defined in: [src/stringify.ts:44](https://github.com/eugenehp/react-native-uuid/blob/v3.0.0/src/stringify.ts#L44)
+Defined in: [src/stringify.ts:45](https://github.com/eugenehp/react-native-uuid/blob/v3.0.0/src/stringify.ts#L45)
 
 Convert 16 UUID bytes into a UUID string.
 

@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.1.1] - 2026-12-21
+## [3.1.1] - 2026-12-22
 
-No code changes from 3.1.0. `@react-native-uuid/rust` could not be published as 3.1.0, so it is first released on npm as 3.1.1; `react-native-uuid` (npm) and the `react-native-uuid` Rust crate get the same version to stay in sync. Their 3.1.0 releases are identical to 3.1.1.
+First npm release of `@react-native-uuid/rust` (3.1.0 could not be published to npm). All three packages share this version.
+
+### Fixed
+
+- `v1()` could return the same UUID twice: calls with options (for example `v1({msecs})` or `v6({msecs})`) changed the state that `v1()` and `v6()` without options use, so the next call in the same millisecond could repeat the previous UUID. `v1()`/`v6()` now work like `uuid@14`:
+  - Calls with options are stateless and don't affect the sequence.
+  - Without options, UUIDs never repeat within the process: after 10,000 UUIDs in one millisecond, or when the clock goes back, a new random node ID is picked. `v1()` no longer throws `Can't create more than 10M uuids/sec`.
+  - Defaults with options: `nsecs` is 0, and `node` and `clockseq` come from random bytes 10-15 and 8-9 (previously 0-5 and 6-7), so `v1({random, ...})` without `node`/`clockseq` returns different UUIDs than before, matching `uuid@14`.
+  - `random` must have at least 16 bytes (`Random bytes length must be >= 16`), as in `uuid@14`.
+  - The high timestamp bits are computed exactly instead of in floating point, which changed the result in rare edge cases. Output is identical to `uuid@14` for the same inputs.
+- Rust crate: the same fix. `v1_with`/`v6_with` are stateless, `v1()`/`v6()` no longer return `Error::TooManyUuids`, and new `v1_at`/`v6_at` generate from the sequence with your own clock and random bytes.
 
 ## [3.1.0] - 2026-12-21
 
