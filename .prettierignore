@@ -8,3 +8,5 @@ rust/react-native-uuid/tests/js_vectors.rs
 packages/*/lib/
 packages/*/wasm/
 packages/*/package-lock.json
+# SvelteKit site: its own setup (site/)
+site/

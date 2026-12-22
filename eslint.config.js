@@ -19,6 +19,7 @@ module.exports = tseslint.config(
       'packages/*/wasm/',
       'packages/*/android/',
       'packages/*/ios/',
+      'site/',
     ],
   },
   js.configs.recommended,

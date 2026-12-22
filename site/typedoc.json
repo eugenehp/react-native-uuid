@@ -1,0 +1,12 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["../src/index.ts"],
+  "tsconfig": "../tsconfig.json",
+  "excludeInternal": true,
+  "readme": "none",
+  "name": "react-native-uuid",
+  "disableGit": true,
+  "sourceLinkTemplate": "https://github.com/eugenehp/react-native-uuid/blob/{gitRevision}/src/{path}#L{line}",
+  "basePath": "..",
+  "plugin": []
+}

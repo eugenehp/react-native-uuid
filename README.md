@@ -92,6 +92,8 @@ Call `uuid.randomSource()` to check which one your app is using.
 - **Node.js 22+** is required.
 - **React Native:** run `pod install` and rebuild the app to link the native random module.
 
+Website, playground and API reference: **https://eugenehp.github.io/react-native-uuid/** (source in [`site/`](./site)).
+
 ## Rust
 
 The same UUID logic is available in Rust, with identical output for identical inputs:

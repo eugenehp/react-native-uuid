@@ -40,6 +40,24 @@ updates:
       prefix-scope: 'deps'
       include: 'scope'
 
+  # GitHub Pages site (site/)
+  - package-ecosystem: 'npm'
+    directory: '/site'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '03:00'
+    open-pull-requests-limit: 5
+    assignees:
+      - 'eugenehp'
+    labels:
+      - 'dependencies'
+      - 'npm'
+    commit-message:
+      prefix: 'chore'
+      prefix-scope: 'deps'
+      include: 'scope'
+
   # Rust crates (rust/)
   - package-ecosystem: 'cargo'
     directory: '/rust'
