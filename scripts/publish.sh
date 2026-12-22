@@ -201,6 +201,8 @@ if [ "$DO_NPM_RUST" = 1 ]; then
     grep -qx "$target" <<<"$installed_targets" ||
       fail "Rust target $target missing: rustup target add $target"
   done
+  [ -n "$(find "$(rustc --print sysroot)/lib/rustlib" -path "*/bin/llvm-objcopy" 2>/dev/null)" ] ||
+    fail "llvm-objcopy missing (used for the iOS libraries): rustup component add llvm-tools"
   wanted_bindgen="$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' "$RUST/wasm/Cargo.toml")"
   have_bindgen="$(wasm-bindgen --version | awk '{print $2}')"
   [ "$wanted_bindgen" = "$have_bindgen" ] ||

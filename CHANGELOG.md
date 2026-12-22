@@ -13,7 +13,7 @@ No code changes from 3.1.1. The `react-native-uuid` Rust crate and `@react-nativ
 
 ## [3.1.1] - 2026-12-22
 
-First npm release of `@react-native-uuid/rust` (3.1.0 could not be published to npm). All three packages share this version.
+Published to npm as `react-native-uuid@3.1.1` only. The Rust crate and `@react-native-uuid/rust` were not published as 3.1.1; they include this fix from 3.1.2.
 
 ### Fixed
 

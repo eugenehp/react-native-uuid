@@ -23,13 +23,23 @@ printf '_rnuuid_*\n' > "$stage/exports.txt"
 # Pre-link each Rust static library into one object where only the C API
 # (rnuuid_*) stays global. The Rust standard library inside becomes local,
 # so the app can also link other Rust static libraries without
-# "duplicate symbol" errors. Debug info is dropped too (~19 MB -> ~2 MB).
+# "duplicate symbol" errors. Debug info is dropped too.
+#
+# The LLVM bitcode that Rust's standard library embeds (__LLVM,__bitcode,
+# ~10 MB per slice) is removed with Rust's own llvm-objcopy: some Xcode
+# versions keep it through `ld -r`, and nothing needs it.
+OBJCOPY="$(find "$(rustc --print sysroot)/lib/rustlib" -path "*/bin/llvm-objcopy" 2>/dev/null | head -1)"
+[ -x "$OBJCOPY" ] || {
+  echo "llvm-objcopy not found: rustup component add llvm-tools" >&2
+  exit 1
+}
 prelink() { # <rust target> <arch> <platform> <output .a>
   local obj="$stage/$1.o"
   xcrun ld -r -arch "$2" -platform_version "$3" "$IPHONEOS_DEPLOYMENT_TARGET" "$IPHONEOS_DEPLOYMENT_TARGET" \
     -all_load -exported_symbols_list "$stage/exports.txt" \
     "$TARGET_DIR/$1/release/$lib" -o "$obj"
   xcrun strip -S "$obj"
+  "$OBJCOPY" --remove-section=__LLVM,__bitcode --remove-section=__LLVM,__cmdline "$obj"
   xcrun libtool -static -o "$4" "$obj"
 }
 prelink aarch64-apple-ios arm64 ios "$stage/device/$lib"

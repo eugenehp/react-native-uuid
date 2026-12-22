@@ -50,6 +50,11 @@ awk -v heading="## [$VERSION]" '
   NF { started = 1; for (; blank > 0; blank--) print ""; print; next }
   started { blank++ }
 ' >"$OUT/notes.md"
+# Relative links (e.g. ](rust/react-native-uuid)) don't work on release pages;
+# point them at the files in the repository at this tag
+REPO="$(node -p 'require("./package.json").repository.url.replace(/^git\+/, "").replace(/\.git$/, "")')"
+sed -i.bak -E "s#\]\((\./)?([A-Za-z0-9_.-][^):]*)\)#](${REPO}/blob/${TAG}/\2)#g" "$OUT/notes.md"
+rm -f "$OUT/notes.md.bak"
 if ! grep -q '[^[:space:]]' "$OUT/notes.md"; then
   warn "no CHANGELOG.md section for $VERSION; using GitHub's generated notes"
   rm "$OUT/notes.md"
