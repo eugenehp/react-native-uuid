@@ -1,6 +1,6 @@
 {
   "name": "react-native-uuid",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "description": "Zero-dependency TypeScript UUID generator (RFC 9562: v1, v3, v4, v5, v6, v7) for React Native, browsers and Node.js.",
   "type": "commonjs",
   "main": "dist/cjs/index.js",

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["react-native-uuid", "ffi", "wasm"]
 
 [workspace.package]
-version = "3.1.1"
+version = "3.1.2"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"

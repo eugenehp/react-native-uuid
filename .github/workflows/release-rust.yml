@@ -1,0 +1,138 @@
+name: Release Rust
+
+# Publishes the Rust parts of a release when a version tag is pushed:
+#   - the `react-native-uuid` crate to crates.io
+#   - `@react-native-uuid/rust` to npm (WebAssembly, iOS and Android binaries
+#     are built here, from the tagged commit)
+# `react-native-uuid` itself is published by ci.yml. Both use trusted
+# publishing (OIDC), so no tokens are stored. Register this workflow
+# (release-rust.yml, no environment) as the trusted publisher on crates.io
+# for the crate and on npmjs.com for @react-native-uuid/rust.
+#
+# Versions that are already published are skipped, so the workflow can be
+# re-run, and scripts/publish.sh can still be used locally.
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-rust-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # macOS: the iOS libraries need Xcode
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      # Trusted publishing to crates.io and npm
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag matches all versions
+        run: |
+          node scripts/check-versions.js
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $VERSION"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Check what's already published
+        run: |
+          crate=$(curl -s -o /dev/null -w '%{http_code}' -A 'react-native-uuid release workflow' \
+            "https://crates.io/api/v1/crates/react-native-uuid/$VERSION")
+          [ "$crate" = 200 ] && echo "PUBLISH_CRATE=false" >> "$GITHUB_ENV" || echo "PUBLISH_CRATE=true" >> "$GITHUB_ENV"
+          npm_version=$(npm view "@react-native-uuid/rust@$VERSION" version 2>/dev/null || true)
+          [ "$npm_version" = "$VERSION" ] && echo "PUBLISH_NPM=false" >> "$GITHUB_ENV" || echo "PUBLISH_NPM=true" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: >-
+            wasm32-unknown-unknown,
+            aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios,
+            aarch64-linux-android, armv7-linux-androideabi,
+            x86_64-linux-android, i686-linux-android
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          # NDK version used by React Native 0.89
+          ndk-version: r28c
+
+      - name: Install build tools
+        run: |
+          # Must match the wasm-bindgen version pinned in rust/wasm/Cargo.toml
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo install cargo-ndk --locked
+          brew install binaryen
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+          registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing needs npm >= 11.5.1
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Build and test react-native-uuid (peer dependency)
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+      - name: Test the Rust crates
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml --all --check
+          cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+          cargo test --manifest-path rust/Cargo.toml --workspace
+          node rust/scripts/gen-js-vectors.js "$RUNNER_TEMP/js_vectors.rs"
+          cmp "$RUNNER_TEMP/js_vectors.rs" rust/react-native-uuid/tests/js_vectors.rs
+
+      - name: Build and test @react-native-uuid/rust
+        if: env.PUBLISH_NPM == 'true'
+        working-directory: packages/rust
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          npm ci
+          npm run build:wasm
+          npm run build:ts
+          npm run build:ios
+          npm run build:android
+          npm test
+          for f in wasm/web/rnuuid_bg.wasm wasm/node/rnuuid_bg.wasm lib/native.js \
+            ios/ReactNativeUuidFFI.xcframework/Info.plist \
+            android/libs/arm64-v8a/libreact_native_uuid_ffi.a \
+            android/libs/armeabi-v7a/libreact_native_uuid_ffi.a \
+            android/libs/x86_64/libreact_native_uuid_ffi.a \
+            android/libs/x86/libreact_native_uuid_ffi.a; do
+            [ -s "$f" ] || { echo "missing $f"; exit 1; }
+          done
+
+      - name: Get a crates.io token (trusted publishing)
+        if: env.PUBLISH_CRATE == 'true'
+        uses: rust-lang/crates-io-auth-action@v1
+        id: crates-io-auth
+
+      - name: Publish the crate to crates.io
+        if: env.PUBLISH_CRATE == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
+        run: cargo publish --manifest-path rust/Cargo.toml -p react-native-uuid
+
+      # Pre-release versions (containing "-") go to the `next` dist-tag
+      - name: Publish @react-native-uuid/rust to npm
+        if: env.PUBLISH_NPM == 'true'
+        working-directory: packages/rust
+        run: |
+          case "$VERSION" in
+            *-*) DIST_TAG=next ;;
+            *) DIST_TAG=latest ;;
+          esac
+          npm publish --provenance --access public --tag "$DIST_TAG"

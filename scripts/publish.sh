@@ -5,6 +5,10 @@
 #   3. npm       @react-native-uuid/rust    (packages/rust, with WebAssembly,
 #                                            iOS and Android binaries)
 #
+# Pushing a vX.Y.Z tag does the same in CI: ci.yml publishes react-native-uuid
+# and .github/workflows/release-rust.yml the other two. Use this script when
+# CI can't, or to finish a release by hand.
+#
 # All three share one version (scripts/check-versions.js). Anything already
 # published at that version is skipped, so the script can be re-run to finish
 # a partly published release.
@@ -49,7 +53,7 @@ for arg in "$@"; do
     --skip-crate) DO_CRATE=0 ;;
     --skip-npm-rust) DO_NPM_RUST=0 ;;
     -h | --help)
-      sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'
+      awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"
       exit 0
       ;;
     *)
