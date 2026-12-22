@@ -16,10 +16,15 @@
 		{ key: 'android', label: 'Android', color: 'var(--viz-2)' }
 	] as const;
 
-	// Geometry (SVG units; the SVG scales to its container)
-	const W = 960;
-	const left = 120; // category labels
+	// Geometry in CSS pixels: the chart is drawn at its container's width, so
+	// text keeps its size on any screen. 960 until measured (prerendered HTML).
+	let width = $state(0);
+	const W = $derived(width > 0 ? width : 960);
+	// Narrow screens: category labels go above their bars instead of on the left
+	const narrow = $derived(W < 520);
+	const left = $derived(narrow ? 2 : 120); // category labels
 	const right = 56; // value labels past the bar tips
+	const label = $derived(narrow ? 20 : 0); // label row above each group
 	const bar = 18; // <= 24px marks
 	const gap = 2; // surface gap between touching bars
 	const groupGap = 22;
@@ -37,14 +42,18 @@
 					js,
 					rust,
 					speedup: rust / js,
-					y: top + g * (2 * bar + gap + groupGap) + i * (bar + gap)
+					y: top + g * (2 * bar + gap + groupGap + label) + label + i * (bar + gap)
 				};
 			})
 		)
 	);
+	// Top of each group (function), for its label
+	const groups = $derived(
+		rows.map((row, g) => ({ fn: row.fn, y: top + g * (2 * bar + gap + groupGap + label) }))
+	);
 	const max = $derived(Math.ceil(Math.max(...bars.map((b) => b.speedup)) / 10) * 10);
 	const ticks = $derived(Array.from({ length: max / 10 + 1 }, (_, i) => i * 10));
-	const plotH = $derived(top + rows.length * (2 * bar + gap + groupGap) - groupGap);
+	const plotH = $derived(top + rows.length * (2 * bar + gap + groupGap + label) - groupGap);
 	const H = $derived(plotH + axis);
 	const x = (v: number) => left + (v / max) * (W - left - right);
 
@@ -64,7 +73,7 @@
 			<span><i style:background={s.color}></i>{s.label}</span>
 		{/each}
 	</div>
-	<div class="plot">
+	<div class="plot" bind:clientWidth={width}>
 		<svg viewBox="0 0 {W} {H}" role="group" aria-label="How many times faster the Rust backend is than JavaScript on React Native, per function, for iOS and Android. Values are in the table below.">
 			{#each ticks as t (t)}
 				<line class="grid" x1={x(t)} x2={x(t)} y1={0} y2={plotH}></line>
@@ -72,8 +81,14 @@
 			{/each}
 			<line class="baseline" x1={x(0)} x2={x(0)} y1={0} y2={plotH}></line>
 
-			{#each rows as row, g (row.fn)}
-				<text class="cat" x={left - 10} y={top + g * (2 * bar + gap + groupGap) + bar + gap / 2} text-anchor="end" dominant-baseline="middle">{row.fn}</text>
+			{#each groups as group (group.fn)}
+				<text
+					class="cat"
+					x={narrow ? left : left - 10}
+					y={narrow ? group.y + 7 : group.y + bar + gap / 2}
+					text-anchor={narrow ? 'start' : 'end'}
+					dominant-baseline="middle">{group.fn}</text
+				>
 			{/each}
 
 			{#each bars as b, i (b.fn + b.series)}
@@ -138,12 +153,9 @@
 	}
 	.plot {
 		position: relative;
-		/* On narrow screens keep the text legible and scroll the chart instead */
-		overflow-x: auto;
 	}
 	svg {
 		width: 100%;
-		min-width: 600px;
 		height: auto;
 		display: block;
 		overflow: visible;

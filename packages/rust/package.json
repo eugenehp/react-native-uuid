@@ -1,6 +1,6 @@
 {
   "name": "@react-native-uuid/rust",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Rust backend for react-native-uuid: WebAssembly in browsers and Node.js, a JSI module on React Native (New Architecture).",
   "type": "module",
   "main": "./lib/node.js",

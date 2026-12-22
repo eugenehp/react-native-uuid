@@ -7,8 +7,13 @@
 	type Row = { case: string; opsPerSec: number; uuidOpsPerSec: number; ratio: number };
 	let { rows, other }: { rows: Row[]; other: string } = $props();
 
-	const W = 960;
-	const left = 210; // case labels
+	// Drawn at the container's width (960 until measured, i.e. prerendered)
+	let width = $state(0);
+	const W = $derived(width > 0 ? width : 960);
+	// Narrow screens: case labels go above their bars instead of on the left
+	const narrow = $derived(W < 520);
+	const left = $derived(narrow ? 34 : 210); // case labels (or room for the 1/2× tick)
+	const labelRow = $derived(narrow ? 18 : 0); // label row above each bar
 	const right = 56;
 	const bar = 16;
 	const gap = 8;
@@ -19,13 +24,13 @@
 	const hi = $derived(Math.max(1, Math.ceil(Math.log2(Math.max(...rows.map((r) => r.ratio))))));
 	const ticks = $derived(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
 	const x = (log: number) => left + ((log - lo) / (hi - lo)) * (W - left - right);
-	const plotH = $derived(top + rows.length * (bar + gap) - gap);
+	const plotH = $derived(top + rows.length * (bar + gap + labelRow) - gap);
 	const H = $derived(plotH + axis);
 
 	const marks = $derived(
 		rows.map((r, i) => {
 			const log = Math.log2(r.ratio);
-			return { ...r, log, faster: r.ratio >= 1, y: top + i * (bar + gap) };
+			return { ...r, log, faster: r.ratio >= 1, y: top + i * (bar + gap + labelRow) + labelRow };
 		})
 	);
 
@@ -50,7 +55,7 @@
 		<span><i style:background="var(--viz-pos)"></i>Faster than {other}</span>
 		<span><i style:background="var(--viz-neg)"></i>Slower than {other}</span>
 	</div>
-	<div class="plot">
+	<div class="plot" bind:clientWidth={width}>
 		<svg viewBox="0 0 {W} {H}" role="group" aria-label="Speed of react-native-uuid relative to {other} per operation, on a logarithmic scale around 1×. Values are in the table below.">
 			{#each ticks as t (t)}
 				<line class="grid" x1={x(t)} x2={x(t)} y1={0} y2={plotH}></line>
@@ -59,7 +64,13 @@
 			<line class="baseline" x1={x(0)} x2={x(0)} y1={0} y2={plotH}></line>
 
 			{#each marks as m, i (m.case)}
-				<text class="cat" x={left - 10} y={m.y + bar / 2} text-anchor="end" dominant-baseline="middle">{m.case}</text>
+				<text
+					class="cat"
+					x={narrow ? 2 : left - 10}
+					y={narrow ? m.y - labelRow + 6 : m.y + bar / 2}
+					text-anchor={narrow ? 'start' : 'end'}
+					dominant-baseline="middle">{m.case}</text
+				>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<g
 					class={['mark', { dim: hover !== undefined && hover !== i }]}
@@ -125,12 +136,9 @@
 	}
 	.plot {
 		position: relative;
-		/* On narrow screens keep the text legible and scroll the chart instead */
-		overflow-x: auto;
 	}
 	svg {
 		width: 100%;
-		min-width: 600px;
 		height: auto;
 		display: block;
 		overflow: visible;

@@ -100,14 +100,14 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "react-native-uuid"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "getrandom",
 ]
 
 [[package]]
 name = "react-native-uuid-ffi"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "getrandom",
  "libc",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "react-native-uuid-wasm"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "getrandom",
  "js-sys",

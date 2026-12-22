@@ -1,20 +1,20 @@
 // Performance benchmark: operations/second for each API, measured in Node.js
-// next to the `uuid` package in the same process. Each case runs RUNS times
-// (implementations interleaved) and the best run is kept, which reduces noise
-// from other load on the machine.
+// next to the `uuid` package in the same process. Each case runs RUNS short
+// times, the two implementations interleaved (alternating which goes first),
+// and the best run of each is kept. Many short runs are much less sensitive
+// to other load on the machine than a few long ones.
 const fs = require('node:fs');
 const path = require('node:path');
 
 const lib = require('../dist/cjs/index.js');
 
-const ITERATIONS = 200000;
+const ITERATIONS = 50000;
 const WARMUP = 5000;
-const RUNS = 7;
+const RUNS = 40;
 const SAMPLE = '109156be-c4fb-41ea-b1b4-efe1671c5836';
 const NAME = 'react-native-uuid';
 
 const opsPerSec = fn => {
-  for (let i = 0; i < WARMUP; i += 1) fn();
   const start = process.hrtime.bigint();
   for (let i = 0; i < ITERATIONS; i += 1) fn();
   const seconds = Number(process.hrtime.bigint() - start) / 1e9;
@@ -55,10 +55,22 @@ const main = async () => {
   ];
 
   const best = cases.map(() => ({lib: 0, uuid: 0}));
+  cases.forEach(([, libFn, uuidFn]) => {
+    for (let i = 0; i < WARMUP; i += 1) {
+      libFn();
+      uuidFn();
+    }
+  });
   for (let run = 0; run < RUNS; run += 1) {
     cases.forEach(([, libFn, uuidFn], i) => {
-      best[i].lib = Math.max(best[i].lib, opsPerSec(libFn));
-      best[i].uuid = Math.max(best[i].uuid, opsPerSec(uuidFn));
+      // Alternate the order so neither side always runs first
+      if (run % 2 === 0) {
+        best[i].lib = Math.max(best[i].lib, opsPerSec(libFn));
+        best[i].uuid = Math.max(best[i].uuid, opsPerSec(uuidFn));
+      } else {
+        best[i].uuid = Math.max(best[i].uuid, opsPerSec(uuidFn));
+        best[i].lib = Math.max(best[i].lib, opsPerSec(libFn));
+      }
     });
   }
 

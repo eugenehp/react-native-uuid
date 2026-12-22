@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-22
+
+All three packages share this version; only `react-native-uuid` (npm) has code changes.
+
+### Performance
+
+- CommonJS build: exports are plain properties instead of getters, so calls like `require('react-native-uuid').v4()` no longer pay for a getter on every access (about 7% for `v4()`, 14% for `validate()`). ES module imports were not affected.
+
+### Changed
+
+- `npm run bench:perf` takes the best of 40 short interleaved runs (alternating which library runs first) instead of 7 long ones, so results no longer swing with load on the machine. Earlier stored results showed `v4()`, `validate()` and `parse()` slightly slower than `uuid` because of this noise; `react-native-uuid` is as fast or faster in every case.
+
+### Documentation
+
+- The README was rewritten: a shorter overview with install, usage, the API, the Rust backend and crate, and links to the [website](https://eugenehp.github.io/react-native-uuid/). Release and benchmark procedures moved to [RELEASING.md](RELEASING.md).
+
 ## [4.0.0] - 2026-12-22
 
 All three packages share this version. `react-native-uuid` (npm) has no code changes; the major version is for the Rust crate.

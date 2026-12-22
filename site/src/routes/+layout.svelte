@@ -35,15 +35,21 @@
 <header>
 	<nav>
 		<a class="brand" href={resolve('/')}>react-native-uuid</a>
-		{#each pages as [route, label] (route)}
-			<a href={resolve(route)} aria-current={page.route.id === route ? 'page' : undefined}>{label}</a>
-		{/each}
-		<a href="{root}api/js/">JS API</a>
-		<a href="{root}api/rust/react_native_uuid/">Rust API</a>
-		<span class="spacer"></span>
-		{#each external as link (link.href)}
-			<a class="ext" href={link.href}><BrandIcon icon={link.icon} />{link.label}</a>
-		{/each}
+		<div class="links">
+			{#each pages as [route, label] (route)}
+				<a href={resolve(route)} aria-current={page.route.id === route ? 'page' : undefined}>{label}</a>
+			{/each}
+			<a href="{root}api/js/">JS API</a>
+			<a href="{root}api/rust/react_native_uuid/">Rust API</a>
+		</div>
+		<div class="external">
+			{#each external as link (link.href)}
+				<!-- On phones only the icon shows; the label stays for screen readers -->
+				<a class="ext" href={link.href} aria-label={link.label} title={link.label}
+					><BrandIcon icon={link.icon} /><span class="label">{link.label}</span></a
+				>
+			{/each}
+		</div>
 	</nav>
 </header>
 
@@ -116,12 +122,29 @@
 		text-align: left;
 	}
 	@media (max-width: 640px) {
-		/* Wide tables scroll inside themselves instead of widening the page */
+		/* Phones: smaller tables whose text columns wrap, so the number
+		   columns stay on screen */
 		:global(table) {
-			display: block;
-			overflow-x: auto;
-			white-space: nowrap;
+			font-size: 0.85rem;
 		}
+		:global(th),
+		:global(td) {
+			padding: 0.35rem 0.4rem;
+		}
+		:global(td code) {
+			overflow-wrap: anywhere;
+		}
+		/* ...but keep short names like v4() on one line */
+		:global(td:first-child) {
+			min-width: 5.2rem;
+		}
+		:global(pre) {
+			font-size: 0.8em;
+		}
+	}
+	/* Numbers never break; headers may wrap on narrow screens */
+	:global(td.num) {
+		white-space: nowrap;
 	}
 	:global(td.num),
 	:global(th.num) {
@@ -132,14 +155,54 @@
 	header {
 		border-bottom: 1px solid var(--border);
 	}
+	/* Desktop: one row (brand, page links, external links). Phones: brand and
+	   external icons on top, page links in one scrollable row below. */
 	nav {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		grid-template-areas: 'brand links external';
+		gap: 0.5rem 1.5rem;
 		align-items: center;
 		max-width: 60rem;
 		margin: 0 auto;
 		padding: 0.8rem 1rem;
+	}
+	.brand {
+		grid-area: brand;
+	}
+	.links {
+		grid-area: links;
+		display: flex;
+		gap: 1rem;
+		white-space: nowrap;
+	}
+	.external {
+		grid-area: external;
+		display: flex;
+		gap: 1rem;
+	}
+	@media (max-width: 860px) {
+		nav {
+			grid-template-columns: 1fr auto;
+			grid-template-areas: 'brand external' 'links links';
+			padding: 0.6rem 1rem 0;
+		}
+		.links {
+			overflow-x: auto;
+			padding-bottom: 0.6rem;
+			scrollbar-width: none;
+		}
+		.external .label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.external .ext :global(svg) {
+			width: 1.35em;
+			height: 1.35em;
+		}
 	}
 	nav a {
 		color: var(--fg);
@@ -151,9 +214,6 @@
 	}
 	.brand {
 		font-weight: 700;
-	}
-	.spacer {
-		flex: 1;
 	}
 	main {
 		max-width: 60rem;

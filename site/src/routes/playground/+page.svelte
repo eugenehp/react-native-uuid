@@ -115,14 +115,14 @@
 				<button onclick={() => generate(g)}>{g}()</button>
 			{/each}
 		</div>
-		<table>
+		<table class="results">
 			<thead><tr><th></th><th>JavaScript</th><th>Rust (WebAssembly)</th></tr></thead>
 			<tbody>
 				{#each generators as g (g)}
 					<tr>
 						<td><code>{g}()</code></td>
-						<td><code>{results[g]?.js ?? '—'}</code></td>
-						<td><code>{results[g]?.rust ?? '—'}</code></td>
+						<td data-label="JS"><code>{results[g]?.js ?? '—'}</code></td>
+						<td data-label="Rust"><code>{results[g]?.rust ?? '—'}</code></td>
 					</tr>
 				{/each}
 			</tbody>
@@ -137,10 +137,16 @@
 		{#if nameBased && 'error' in nameBased}
 			<p class="error">{nameBased.error}</p>
 		{:else if nameBased}
-			<table>
+			<table class="results">
+				<thead><tr><th></th><th>JavaScript</th><th>Rust (WebAssembly)</th></tr></thead>
 				<tbody>
-					<tr><td><code>v3</code></td><td><code>{nameBased.v3.js}</code></td><td><code>{nameBased.v3.rust}</code></td></tr>
-					<tr><td><code>v5</code></td><td><code>{nameBased.v5.js}</code></td><td><code>{nameBased.v5.rust}</code></td></tr>
+					{#each [['v3', nameBased.v3], ['v5', nameBased.v5]] as const as [label, pair] (label)}
+						<tr>
+							<td><code>{label}</code></td>
+							<td data-label="JS"><code>{pair.js}</code></td>
+							<td data-label="Rust"><code>{pair.rust}</code></td>
+						</tr>
+					{/each}
 				</tbody>
 			</table>
 			<p class={nameBased.same ? 'ok' : 'error'}>
@@ -208,6 +214,10 @@
 		margin: 0.4rem 0;
 	}
 	input {
+		box-sizing: border-box;
+		width: min(100%, 27rem);
+		display: block;
+		margin-top: 0.2rem;
 		font: inherit;
 		font-family: ui-monospace, Menlo, monospace;
 		padding: 0.3rem 0.5rem;
@@ -227,5 +237,38 @@
 	}
 	td code {
 		white-space: nowrap;
+	}
+
+	/* Phones: each row stacks its JS and Rust values (two UUIDs don't fit side
+	   by side) */
+	@media (max-width: 640px) {
+		.results thead {
+			display: none;
+		}
+		.results tr {
+			display: grid;
+			grid-template-columns: 2.6rem 1fr;
+			padding: 0.35rem 0;
+			border-bottom: 1px solid var(--border);
+		}
+		.results td {
+			border: none;
+			padding: 0.1rem 0.4rem;
+		}
+		.results td:first-child {
+			grid-row: span 2;
+		}
+		.results td[data-label]::before {
+			content: attr(data-label);
+			display: block;
+			color: var(--muted);
+			font-size: 0.75em;
+		}
+		.results td:first-child {
+			min-width: 0;
+		}
+		input {
+			font-size: 0.85em;
+		}
 	}
 </style>

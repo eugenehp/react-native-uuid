@@ -116,26 +116,7 @@ In the app, `uuid.randomSource()` should return `'native'` when no `crypto` poly
 
 ## Releasing
 
-Releases are published to npm by CI when a `v*` tag is pushed (`.github/workflows/ci.yml`), using npm trusted publishing (OIDC) with provenance; no npm token is stored in the repository.
-
-One-time setup: on npmjs.com, add a trusted publisher for this package with repository `eugenehp/react-native-uuid` and workflow `ci.yml`.
-
-1. Update `CHANGELOG.md`: move entries from `[Unreleased]` into a new version section.
-2. Bump the version without creating a tag yet:
-   ```bash
-   npm version <version> --no-git-tag-version
-   ```
-3. Regenerate the API docs (`npm run docs`) and update `gitRevision` in `typedoc.json` to the new tag.
-4. For releases that touch native code or change behavior, test on iOS and Android first (see [Testing native code](#testing-native-code)).
-5. Commit, tag and push. The tag must start with `v`:
-   ```bash
-   git commit -am "release <version>"
-   git tag v<version>
-   git push origin master v<version>
-   ```
-6. CI runs the full test matrix and publishes only if every job passes.
-
-**Pre-releases**: use a version with a suffix, e.g. `npm version 3.1.0-rc.0 --no-git-tag-version` and tag `v3.1.0-rc.0`. CI publishes versions containing `-` under the `next` dist-tag, so `npm install react-native-uuid` keeps installing the latest stable release; testers install with `npm install react-native-uuid@next`. CI also refuses to publish if the tag doesn't match the `package.json` version.
+See [RELEASING.md](RELEASING.md): the release checklist, what CI publishes, publishing from a machine, and refreshing the stored benchmarks.
 
 ## Commit Messages
 

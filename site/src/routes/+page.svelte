@@ -55,7 +55,8 @@
 	</p>
 	<p class="cta">
 		<a class="button" href={resolve('/playground')}>Try it in the browser</a>
-		<a href="{root}api/js/">JS API</a> · <a href="{root}api/rust/react_native_uuid/">Rust API</a>
+		<a href="{root}api/js/">JS API</a>
+		<a href="{root}api/rust/react_native_uuid/">Rust API</a>
 	</p>
 </section>
 

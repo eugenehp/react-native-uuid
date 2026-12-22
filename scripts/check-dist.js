@@ -27,6 +27,14 @@ for (const dir of ['cjs', 'esm']) {
   }
 }
 
+// CommonJS entries must export plain properties, not getters (scripts/build.js)
+for (const file of ['index.js', 'index.native.js']) {
+  const code = fs.readFileSync(path.join(dist, 'cjs', file), 'utf8');
+  if (/get: function \(\) \{ return/.test(code)) {
+    errors.push(`dist/cjs/${file} still has getter exports`);
+  }
+}
+
 // Resolve the package by its own name (self-reference through `exports`)
 const resolve = (conditions, mode) => {
   const args = conditions.map(c => `--conditions=${c}`);
